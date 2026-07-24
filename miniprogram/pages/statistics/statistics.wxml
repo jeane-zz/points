@@ -1,0 +1,104 @@
+<navigation-bar title="统计报表" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<scroll-view class="page-body" scroll-y>
+  <!-- 汇总数字（含加分/减分拆分展示） -->
+  <view class="summary">
+    <view class="summary-card yellow">
+      <text class="summary-label">今日</text>
+      <text class="summary-value">{{stats.daily.score}}</text>
+      <view class="summary-bp">
+        <text class="bp-plus">+{{bpStats.daily.bonus}}</text>
+        <text class="bp-minus">-{{bpStats.daily.penalty}}</text>
+      </view>
+      <text class="summary-range">{{statsRange.daily}}</text>
+    </view>
+    <view class="summary-card blue">
+      <text class="summary-label">本周</text>
+      <text class="summary-value">{{stats.weekly}}</text>
+      <view class="summary-bp">
+        <text class="bp-plus">+{{bpStats.weekly.bonus}}</text>
+        <text class="bp-minus">-{{bpStats.weekly.penalty}}</text>
+      </view>
+      <text class="summary-range">{{statsRange.weekly}}</text>
+    </view>
+    <view class="summary-card pink">
+      <text class="summary-label">本月</text>
+      <text class="summary-value">{{stats.monthly}}</text>
+      <view class="summary-bp">
+        <text class="bp-plus">+{{bpStats.monthly.bonus}}</text>
+        <text class="bp-minus">-{{bpStats.monthly.penalty}}</text>
+      </view>
+      <text class="summary-range">{{statsRange.monthly}}</text>
+    </view>
+  </view>
+
+  <!-- 近 7 天趋势 -->
+  <view class="section">
+    <view class="section-title">近 7 天趋势</view>
+    <block wx:if="{{weekHasData}}">
+      <view class="chart chart-week">
+        <view class="bar-col" wx:for="{{week}}" wx:key="date" bindtap="onBarTap" data-date="{{item.date}}">
+          <text class="bar-score">{{item.score}}</text>
+          <view class="bar-track">
+            <view class="bar-fill {{item.isPeak ? 'peak' : ''}}" style="height: {{item.heightPct}}%"></view>
+          </view>
+          <text class="bar-label">{{item.label}}</text>
+        </view>
+      </view>
+    </block>
+    <view wx:else class="empty">暂无记录</view>
+  </view>
+
+  <!-- 近 30 天趋势 -->
+  <view class="section">
+    <view class="section-title">近 30 天趋势</view>
+    <block wx:if="{{monthHasData}}">
+      <view class="chart chart-month">
+        <view class="bar-col slim" wx:for="{{month}}" wx:key="date" bindtap="onBarTap" data-date="{{item.date}}">
+          <text class="bar-score {{item.isPeak ? '' : 'hidden'}}">{{item.score}}</text>
+          <view class="bar-track">
+            <view class="bar-fill {{item.isPeak ? 'peak' : ''}}" style="height: {{item.heightPct}}%"></view>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view wx:else class="empty">暂无记录</view>
+  </view>
+
+  <!-- 项目明细：先加分项、后减分项 -->
+  <view class="section">
+    <view class="breakdown-head">
+      <view class="section-title"><view class="icon icon-chart title-icon"></view>项目明细</view>
+      <view class="seg">
+        <view class="seg-item {{period === 7 ? 'active' : ''}}" data-period="7" bindtap="onPeriodChange">近 7 天</view>
+        <view class="seg-item {{period === 30 ? 'active' : ''}}" data-period="30" bindtap="onPeriodChange">近 30 天</view>
+      </view>
+    </view>
+
+    <!-- 加分项 -->
+    <view class="bd-group">
+      <view class="bd-group-title"><view class="icon icon-star title-icon"></view>加分项</view>
+      <block wx:if="{{bonusBreakdown.length}}">
+        <view class="bd-row" wx:for="{{bonusBreakdown}}" wx:key="id">
+          <text class="bd-name">{{item.icon}} {{item.name}}</text>
+          <view class="bd-bar"><view class="bd-progress" style="width: {{item.percent}}%"></view></view>
+          <text class="bd-count">完成 {{item.completed}}/{{item.possible}} 次</text>
+        </view>
+      </block>
+      <view wx:else class="empty">暂无加分记录</view>
+    </view>
+
+    <!-- 减分项 -->
+    <view class="bd-group">
+      <view class="bd-group-title"><view class="icon icon-warning title-icon"></view>减分项</view>
+      <block wx:if="{{penaltyBreakdown.length}}">
+        <view class="bd-row bd-row-minus" wx:for="{{penaltyBreakdown}}" wx:key="id">
+          <text class="bd-name">{{item.icon}} {{item.name}}</text>
+          <view class="bd-bar"><view class="bd-progress bd-progress-minus" style="width: {{item.percent}}%"></view></view>
+          <text class="bd-count bd-count-minus">完成 {{item.completed}}/{{item.possible}} 次</text>
+        </view>
+      </block>
+      <view wx:else class="empty">暂无减分记录</view>
+    </view>
+  </view>
+</scroll-view>

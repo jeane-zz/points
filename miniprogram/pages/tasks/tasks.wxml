@@ -1,0 +1,60 @@
+<navigation-bar title="项目设置" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<scroll-view class="page-body" scroll-y>
+  <view class="section">
+    <view class="section-title">
+      <text>固定项目</text>
+      <view wx:if="{{isAdmin}}" class="hint">拖动左侧按钮可调整项目顺序</view>
+    </view>
+
+    <!-- 管理员：可拖拽排序（仅拖动左侧按钮触发） -->
+    <view wx:if="{{isAdmin}}" class="drag-area">
+      <view
+        wx:for="{{fixedTasks}}"
+        wx:key="id"
+        class="drag-item {{draggingId === item.id ? 'dragging' : ''}}"
+        style="transform: {{item.id === draggingId ? 'translateY(' + dragTranslateY + 'px) scale(1.03)' : (itemShifts[index] ? 'translateY(' + itemShifts[index] + 'px)' : 'none')}};"
+      >
+        <view
+          class="drag-handle"
+          data-index="{{index}}"
+          data-taskid="{{item.id}}"
+          catchtouchstart="onHandleTouchStart"
+          catchtouchmove="onHandleTouchMove"
+          catchtouchend="onHandleTouchEnd"
+        >
+          <view class="icon icon-drag"></view>
+        </view>
+        <text class="drag-name">{{item.name}}</text>
+        <switch checked="{{item.enabled}}" bindchange="toggleFixed" data-taskid="{{item.id}}" />
+      </view>
+      <!-- 拖拽目标占位虚线框 -->
+      <view class="drop-placeholder" wx:if="{{dropIndex >= 0}}" style="top: {{placeholderTop}}px;"></view>
+    </view>
+
+    <!-- 普通用户：只读列表 -->
+    <block wx:if="{{!isAdmin}}">
+      <view wx:for="{{fixedTasks}}" wx:key="id" class="task-row">
+        <text>{{item.name}}</text>
+        <text class="status">{{item.enabled ? '已启用' : '已停用'}}</text>
+      </view>
+    </block>
+  </view>
+
+  <view class="section">
+    <view class="section-title">自定义项目 ({{remaining}} / 20)</view>
+    <view wx:if="{{!isSpectator}}" class="add-row">
+      <input class="text-input" placeholder="新增自定义项目" value="{{newTaskName}}" bindinput="onInputName" />
+      <view class="add-btn" bindtap="addTask">添加</view>
+    </view>
+
+    <block wx:for="{{customTasks}}" wx:key="id">
+      <view class="task-row">
+        <text>{{item.name}}</text>
+        <view class="reward-actions">
+          <view wx:if="{{!isSpectator}}" class="task-del" bindtap="removeTask" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+        </view>
+      </view>
+    </block>
+  </view>
+</scroll-view>

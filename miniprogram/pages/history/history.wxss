@@ -1,0 +1,26 @@
+/* history 页专属；基础类见 app.wxss */
+
+.picker-label { font-size: 13px; color: var(--text-2); margin-bottom: var(--sp-1); }
+.picker-row { min-height: 48px; line-height: 48px; background: var(--coral-soft); border-radius: var(--r-pill); padding: 0 var(--sp-4); color: var(--coral-deep); font-size: 18px; font-weight: 700; text-align: center; }
+.date-nav { display: flex; gap: var(--sp-3); margin-top: var(--sp-3); }
+.date-nav-btn { flex: 1; text-align: center; height: 44px; line-height: 44px; background: var(--coral-soft); border-radius: var(--r-pill); color: var(--coral-deep); font-size: 15px; font-weight: 700; transition: transform 0.12s ease; }
+.date-nav-btn:active { transform: scale(0.97); }
+.date-nav-btn.disabled { background: var(--disabled-bg); color: var(--disabled-fg); }
+.history-row { display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.history-row:last-child { border-bottom: none; }
+.history-row.readonly { opacity: 0.5; }
+.history-name { flex: 1; font-size: 15px; color: var(--text-1); font-weight: 600; }
+.penalty-tag {
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--mint);
+  border-radius: var(--r-pill);
+  flex-shrink: 0;
+}
+.history-status { display: flex; align-items: center; gap: var(--sp-2); font-size: 14px; font-weight: 700; }
+.history-status.done { color: var(--success); }
+.history-status.todo { color: var(--text-3); }
+.history-status .icon { width: 18px; height: 18px; }

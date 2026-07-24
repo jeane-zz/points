@@ -1,0 +1,69 @@
+/* recipe 页专属；基础类见 app.wxss */
+
+/* 当前周：外层 .section 已经是卡片，去掉内层卡片样式 */
+.week-hero { padding: 0; }
+.week-label { font-size: 13px; color: var(--text-2); }
+.week-date { display: block; font-size: 22px; font-weight: 800; color: var(--coral-deep); margin: var(--sp-1) 0; }
+.week-note { font-size: 12px; color: var(--text-3); }
+
+/* 录入区 */
+.recipe-input .hint { margin-bottom: var(--sp-3); }
+.text-area {
+  width: 100%;
+  min-height: 240px;
+  background: var(--field);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  margin: var(--sp-3) 0;
+  box-sizing: border-box;
+  color: var(--text-1);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.recipe-input .ghost-button { margin-bottom: var(--sp-3); }
+
+/* 解析预览 / 已保存菜单 */
+.menu-day {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-row);
+}
+.menu-day:last-child { margin-bottom: 0; }
+.menu-day-title { font-size: 15px; font-weight: 700; margin-bottom: var(--sp-3); display: block; color: var(--coral-deep); }
+.menu-meal { display: flex; align-items: baseline; margin-bottom: var(--sp-2); }
+.menu-meal:last-child { margin-bottom: 0; }
+.menu-meal-label { font-size: 13px; color: var(--text-2); width: 64px; flex-shrink: 0; }
+.menu-meal-val { font-size: 14px; color: var(--text-1); flex: 1; }
+
+/* 底部提示 */
+.recipe-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  background: var(--coral-soft);
+  border-radius: var(--r-lg);
+  color: var(--coral-deep);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.recipe-tip .icon { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; }
+
+.recipe-image { width: 100%; border-radius: var(--r-lg); margin-top: var(--sp-3); }
+
+/* D6/D10 围观只读横幅 */
+.spectator-banner {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  background: linear-gradient(135deg, #eef2ff 0%, #f3eaff 100%);
+  border: 2rpx solid #d6c9ff;
+  border-radius: var(--r-xl);
+  padding: 16rpx 22rpx;
+  margin-bottom: var(--sp-3);
+  box-shadow: 0 8rpx 24rpx rgba(123, 102, 255, 0.12);
+}
+.spectator-icon { font-size: 32rpx; }
+.spectator-text { font-size: 28rpx; font-weight: 700; color: #5b4bd6; flex: 1; min-width: 0; }

@@ -1,0 +1,12 @@
+var pad = function(n) {
+  return n < 10 ? '0' + n : '' + n
+}
+
+var format = function(timestamp) {
+  var d = getDate(timestamp)
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+}
+
+module.exports = {
+  format: format,
+}

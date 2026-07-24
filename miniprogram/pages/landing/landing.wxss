@@ -1,0 +1,85 @@
+.landing {
+  min-height: 100vh;
+  padding: 32rpx 40rpx 60rpx;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #eaf3ff 0%, #f7faff 40%, #ffffff 100%);
+}
+.state-tip {
+  margin: 24rpx 0;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background: #fff7e6;
+  color: #ad6800;
+  font-size: 28rpx;
+}
+.state-tip.error {
+  background: #fff1f0;
+  color: #cf1322;
+}
+.invite-card {
+  margin-top: 24rpx;
+  padding: 40rpx 32rpx;
+  border-radius: 24rpx;
+  background: #ffffff;
+  box-shadow: 0 8rpx 30rpx rgba(64, 120, 220, 0.12);
+  text-align: center;
+}
+.invite-emoji {
+  font-size: 72rpx;
+  line-height: 1;
+}
+.invite-title {
+  margin-top: 20rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+.invite-sub {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: #8a94a6;
+}
+.actions {
+  margin-top: 48rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+.card-btn {
+  margin: 0;
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 48rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.card-btn.primary {
+  background: #3a7afe;
+  color: #fff;
+}
+.card-btn.ghost {
+  background: #ffffff;
+  color: #3a7afe;
+  border: 2rpx solid #3a7afe;
+}
+.card-btn.watch {
+  background: #f0f4ff;
+  color: #5a6b8c;
+}
+.nick-row {
+  margin-top: 36rpx;
+}
+.nick-input {
+  height: 88rpx;
+  padding: 0 28rpx;
+  border-radius: 16rpx;
+  background: #fff;
+  font-size: 28rpx;
+  border: 2rpx solid #e4e9f2;
+}
+.tip {
+  margin-top: 32rpx;
+  font-size: 24rpx;
+  color: #aab2c0;
+  text-align: center;
+}

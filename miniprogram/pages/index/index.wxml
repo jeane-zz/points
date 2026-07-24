@@ -1,0 +1,187 @@
+<!--index.wxml-->
+<navigation-bar title="积分表" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<view class="home">
+  <!-- 吸顶缩略条：滚过完整统计后浮现（保持原功能） -->
+  <view class="compact-bar {{collapsed ? 'show' : ''}}">
+    <picker mode="date" value="{{currentDate}}" start="{{startDate}}" end="{{endDate}}" bindchange="onDateChange">
+      <text class="compact-date">{{currentDate}} ▾</text>
+    </picker>
+    <view class="compact-stats">
+      <text class="compact-stat">今日 <text class="compact-val">{{stats.daily.score}}</text></text>
+      <text class="compact-stat">本周 <text class="compact-val">{{stats.weekly}}</text></text>
+      <text class="compact-stat">本月 <text class="compact-val">{{stats.monthly}}</text></text>
+    </view>
+  </view>
+
+  <scroll-view class="scrollarea" scroll-y bindscroll="onScroll">
+    <view class="home-scroll">
+      <!-- D6 围观只读横幅 -->
+      <view wx:if="{{isSpectator}}" class="spectator-banner">
+        <text class="spectator-icon">👁</text>
+        <view class="spectator-text-wrap">
+          <text class="spectator-text">围观中 · {{spectatorName}}</text>
+          <text class="spectator-tip">只读，不可修改</text>
+        </view>
+        <view class="spectator-actions">
+          <view class="apply-btn" bindtap="onApplyJoin">申请加入</view>
+        </view>
+      </view>
+
+      <!-- 完整头部 + 统计（新版渐变英雄卡） -->
+      <view class="home-hero">
+        <view class="hero-top">
+          <view class="hero-user">
+            <view class="hero-avatar">{{currentUser.emoji || currentUser.avatar}}</view>
+            <view class="hero-greeting">
+              <text class="greeting-text">{{greeting}}</text>
+              <text class="hero-name">{{currentUser.name}}</text>
+            </view>
+          </view>
+          <view class="hero-right">
+            <view class="hero-right-row">
+              <view class="bgm-btn {{bgmOn ? 'on' : ''}}" bindtap="onToggleBgm">
+                <view class="icon {{bgmOn ? 'icon-music' : 'icon-mute'}} bgm-icon"></view>
+              </view>
+            </view>
+            <picker class="date-picker" mode="date" value="{{currentDate}}" start="{{startDate}}" end="{{endDate}}" bindchange="onDateChange">
+              <view class="date-chip">{{currentDate}} ▾</view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="hero-stats">
+          <view class="hero-stat">
+            <text class="hero-stat-label">今日</text>
+            <text class="hero-stat-value">{{stats.daily.score}}</text>
+            <text class="hero-stat-date">{{statsRange.daily}}</text>
+          </view>
+          <view class="hero-stat wide">
+            <text class="hero-stat-label">本周</text>
+            <text class="hero-stat-value">{{stats.weekly}}</text>
+            <text class="hero-stat-date">{{statsRange.weekly}}</text>
+          </view>
+          <view class="hero-stat">
+            <text class="hero-stat-label">本月</text>
+            <text class="hero-stat-value">{{stats.monthly}}</text>
+            <text class="hero-stat-date">{{statsRange.monthly}}</text>
+          </view>
+        </view>
+
+        <!-- 今日进度条 -->
+        <view class="hero-progress">
+          <view class="progress-row">
+            <text class="progress-label">今日进度</text>
+            <text class="progress-percent">{{ringPercent}}%</text>
+          </view>
+          <view class="progress-track">
+            <view class="progress-fill" style="width: {{ringPercent}}%"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 积分项目 -->
+      <view class="section task-section points-section {{isSpectator ? 'readonly' : ''}}">
+        <view class="section-title"><view class="icon icon-list title-icon"></view>积分项目</view>
+        <view wx:if="{{taskList.length === 0}}" class="empty">今天没有可打卡的项目</view>
+        <block wx:for="{{taskList}}" wx:key="id">
+          <view class="task-card {{item.completed ? 'done' : ''}} {{item.type === 'penalty' ? 'penalty' : ''}} theme-{{index % 3}}" bindtap="toggleTask" data-taskid="{{item.id}}">
+            <view class="task-left">
+              <view class="task-icon-round">{{item.icon}}</view>
+              <view class="task-body">
+                <text class="task-name {{item.completed ? '' : 'active'}}">{{item.name}}</text>
+                <text wx:if="{{item.meal}}" class="task-meal">{{item.meal}}</text>
+              </view>
+            </view>
+            <view class="task-right">
+              <view class="point-pill {{item.type === 'penalty' ? 'minus' : ''}}">{{item.type === 'penalty' ? '-1' : '+1'}}</view>
+              <view class="check-circle {{item.completed ? 'checked' : ''}}"></view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- 加分项 -->
+      <view class="section task-section {{isSpectator ? 'readonly' : ''}}">
+        <view class="section-title"><view class="icon icon-star title-icon"></view>加分项</view>
+        <view wx:if="{{bonusList.length === 0}}" class="empty">还没有加分项，在下面添加吧</view>
+        <block wx:for="{{bonusList}}" wx:key="id">
+          <view class="task-card {{item.completed ? 'done' : ''}} {{item.type === 'penalty' ? 'penalty' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
+            <view class="task-left">
+              <view class="task-icon-round">{{item.icon}}</view>
+              <view class="task-body">
+                <text class="task-name {{item.completed ? '' : 'active'}}">{{item.name}}</text>
+              </view>
+            </view>
+            <view class="task-right">
+              <view class="point-pill">+1</view>
+              <view class="check-circle {{item.completed ? 'checked' : ''}}"></view>
+              <view wx:if="{{!isSpectator}}" class="task-del" catchtap="removeBonus" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+            </view>
+          </view>
+        </block>
+        <view wx:if="{{!isSpectator}}" class="add-row">
+          <input class="add-input" placeholder="新增加分项" value="{{newBonusName}}" bindinput="onBonusInput" />
+          <view class="add-btn" bindtap="addBonus">添加</view>
+        </view>
+      </view>
+
+      <!-- 减分项：完成即扣 1 分 -->
+      <view class="section task-section {{isSpectator ? 'readonly' : ''}}">
+        <view class="section-title"><view class="icon icon-warning title-icon"></view>减分项</view>
+        <view wx:if="{{penaltyList.length === 0}}" class="empty">还没有减分项，在下面添加吧</view>
+        <block wx:for="{{penaltyList}}" wx:key="id">
+          <view class="task-card {{item.completed ? 'done' : ''}} {{item.type === 'penalty' ? 'penalty' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
+            <view class="task-left">
+              <view class="task-icon-round">{{item.icon}}</view>
+              <view class="task-body">
+                <text class="task-name {{item.completed ? '' : 'active'}}">{{item.name}}</text>
+              </view>
+            </view>
+            <view class="task-right">
+              <view class="point-pill minus">-1</view>
+              <view class="check-circle {{item.completed ? 'checked' : ''}}"></view>
+              <view wx:if="{{!isSpectator}}" class="task-del" catchtap="removePenalty" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+            </view>
+          </view>
+        </block>
+        <view wx:if="{{!isSpectator}}" class="add-row">
+          <input class="add-input" placeholder="新增减分项" value="{{newPenaltyName}}" bindinput="onPenaltyInput" />
+          <view class="add-btn" bindtap="addPenalty">添加</view>
+        </view>
+      </view>
+
+      <!-- 三分钟小游戏 -->
+      <mini-game></mini-game>
+
+      <!-- 互动话题：幸运大转盘 -->
+      <view class="section chat-section">
+        <view class="section-title"><view class="icon icon-chat title-icon"></view>互动话题</view>
+        <text class="chat-intro">转一转，看看今晚和宝贝聊点什么～</text>
+        <wheel class="lucky-wheel" slices="{{slices}}" bind:result="onTopicResult"></wheel>
+        <view class="topic-pill {{showTopic ? 'show' : ''}}" bindtap="onSpinAgain">{{topic}}</view>
+      </view>
+
+    </view>
+  </scroll-view>
+
+  <!-- 底部固定入口：吸底并排一行 -->
+  <view class="bottom-nav">
+    <view class="nav-cell gray" bindtap="navigate" data-page="tasks">
+      <view class="icon icon-gear nav-icon"></view><text class="nav-label">项目设置</text>
+    </view>
+    <view class="nav-cell pink" bindtap="navigate" data-page="statistics">
+      <view class="icon icon-chart nav-icon"></view><text class="nav-label">统计</text>
+    </view>
+    <view wx:if="{{showWallet}}" class="nav-cell purple" bindtap="navigate" data-page="wallet">
+      <view class="icon icon-wallet nav-icon"></view><text class="nav-label">钱包</text>
+    </view>
+    <view wx:if="{{showCheckin}}" class="nav-cell" bindtap="onGoCheckin">
+      <view class="icon icon-check nav-icon"></view><text class="nav-label">个人打卡</text>
+    </view>
+    <view class="nav-cell blue" bindtap="navigate" data-page="users">
+      <view class="icon icon-user nav-icon"></view><text class="nav-label">用户/设置</text>
+    </view>
+  </view>
+
+</view>

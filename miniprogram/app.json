@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/family/family",
+    "pages/landing/landing",
+    "pages/users/users",
+    "pages/tasks/tasks",
+    "pages/statistics/statistics",
+    "pages/history/history",
+    "pages/recipe/recipe",
+    "pages/join/join",
+    "pages/wallet/wallet",
+    "pages/logs/logs",
+    "pages/checkin/checkin",
+    "pages/checkin/settings",
+    "pages/guide/guide"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom"
+  },
+  "style": "v2",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "guide-fab": "/components/guide-fab/guide-fab"
+  },
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "serviceMarket": true
+}

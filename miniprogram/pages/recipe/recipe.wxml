@@ -1,0 +1,63 @@
+<navigation-bar title="食谱识别" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<scroll-view class="page-body" scroll-y>
+  <!-- D6/D10 围观只读横幅 -->
+  <view wx:if="{{isSpectator}}" class="spectator-banner">
+    <text class="spectator-icon">👁</text>
+    <text class="spectator-text">围观中 · 只读视图</text>
+  </view>
+
+  <view class="section">
+    <view class="week-hero">
+      <text class="week-label">当前周</text>
+      <text class="week-date">{{weekStart}}</text>
+      <text class="week-note">开始的一周 · 每周维护一次</text>
+    </view>
+  </view>
+
+  <!-- <view class="section">
+    <view class="section-title">食谱图片（自动识别）</view>
+    <view class="hint">拍照/选图后自动识别，结果填入下方文本，可手动核对修改。识别不可用时直接手动录入即可。</view>
+    <button class="primary-button" bindtap="chooseImage" loading="{{recognizing}}" disabled="{{recognizing}}">
+      {{recognizing ? '识别中…' : (imagePath ? '重新选图识别' : '选择/拍摄食谱图片')}}
+    </button>
+    <image wx:if="{{imagePath}}" class="recipe-image" src="{{imagePath}}" mode="widthFix"></image>
+  </view> -->
+
+  <view wx:if="{{!isSpectator}}" class="section recipe-input">
+    <view class="section-title">录入食谱文本</view>
+    <view class="hint">格式：每天一行「星期X」，下面跟早饭/午饭/晚饭各一行。也支持周一、礼拜一、早餐/中餐/晚餐等写法。</view>
+    <button class="ghost-button" bindtap="insertTemplate">一键填入空白模板</button>
+    <textarea class="text-area" placeholder="点上方按钮填入模板，或直接输入：星期一 早饭：包子 …" bindinput="onInputText" value="{{recognizedText}}" maxlength="-1" auto-height show-confirm-bar="{{false}}"></textarea>
+    <button class="primary-button" bindtap="saveMenu">保存食谱</button>
+  </view>
+
+  <view class="section" wx:if="{{previewDays.length}}">
+    <view class="section-title">解析预览（保存前核对）</view>
+    <block wx:for="{{previewDays}}" wx:key="date">
+      <view class="menu-day">
+        <text class="menu-day-title">{{item.date}}</text>
+        <view class="menu-meal"><text class="menu-meal-label">🥣 早饭</text><text class="menu-meal-val">{{item.breakfast}}</text></view>
+        <view class="menu-meal"><text class="menu-meal-label">🍚 午饭</text><text class="menu-meal-val">{{item.lunch}}</text></view>
+        <view class="menu-meal"><text class="menu-meal-label">🍜 晚饭</text><text class="menu-meal-val">{{item.dinner}}</text></view>
+      </view>
+    </block>
+  </view>
+
+  <view class="section" wx:if="{{weeklyMenu}}">
+    <view class="section-title">已保存的当前周菜单</view>
+    <block wx:for="{{weeklyMenuDays}}" wx:key="date">
+      <view class="menu-day">
+        <text class="menu-day-title">{{item.date}}</text>
+        <view class="menu-meal"><text class="menu-meal-label">🥣 早饭</text><text class="menu-meal-val">{{item.breakfast}}</text></view>
+        <view class="menu-meal"><text class="menu-meal-label">🍚 午饭</text><text class="menu-meal-val">{{item.lunch}}</text></view>
+        <view class="menu-meal"><text class="menu-meal-label">🍜 晚饭</text><text class="menu-meal-val">{{item.dinner}}</text></view>
+      </view>
+    </block>
+  </view>
+
+  <view class="recipe-tip">
+    <view class="icon icon-info"></view>
+    <text>识别完成后，每餐内容会自动同步到首页的餐饮打卡项目，方便孩子查看今天吃什么。</text>
+  </view>
+</scroll-view>

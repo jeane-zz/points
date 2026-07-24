@@ -1,0 +1,9 @@
+<view wx:if="{{visible}}" class="fab-wrap" style="left:{{pos.x}}px;top:{{pos.y}}px;">
+  <view
+    class="fab-ball"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+  >💡</view>
+  <view class="fab-close" catchtap="onClose">×</view>
+</view>

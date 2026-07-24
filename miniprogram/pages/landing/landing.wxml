@@ -1,0 +1,25 @@
+<navigation-bar title="家庭积分表"></navigation-bar>
+  <guide-fab />
+
+<view class="landing">
+  <view wx:if="{{resolving}}" class="state-tip">正在验证邀请码…</view>
+  <view wx:if="{{error}}" class="state-tip error">{{error}}</view>
+
+  <view wx:if="{{resolved && familyName}}" class="invite-card">
+    <view class="invite-emoji">🏠</view>
+    <view class="invite-title">{{familyName}} 邀请你一起记录家庭成长</view>
+    <view class="invite-sub">加入后可查看家庭积分数据，需对方管理员审核</view>
+  </view>
+
+  <view class="actions">
+    <button class="card-btn primary" bindtap="onJoin">加入这个家庭</button>
+    <button class="card-btn ghost" bindtap="onCreateOwn" loading="{{creating}}">创建我自己的家庭</button>
+    <button class="card-btn watch" bindtap="onSpectate" loading="{{spectating}}">👀 围观这个家庭（只读）</button>
+  </view>
+
+  <view class="nick-row">
+    <input class="nick-input" placeholder="给小朋友起个名字（创建家庭用）" value="{{nickname}}" bindinput="onNicknameInput" />
+  </view>
+
+  <view class="tip">围观模式可查看家庭积分数据，但不能修改任何内容</view>
+</view>

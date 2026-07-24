@@ -1,0 +1,19 @@
+<navigation-bar title="使用帮助" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="page-body" scroll-y>
+  <view class="guide-intro">
+    <text class="guide-intro-emoji">🏠</text>
+    <text class="guide-intro-text">家庭积分表，帮你记录孩子每日打卡、用积分激励成长。下面是各功能的使用说明。</text>
+  </view>
+
+  <view class="guide-list">
+    <view class="guide-card" wx:for="{{cards}}" wx:key="title">
+      <view class="guide-card-icon">{{item.icon}}</view>
+      <view class="guide-card-body">
+        <text class="guide-card-title">{{item.title}}</text>
+        <text class="guide-card-desc">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="guide-foot">更多功能持续加入中 · 随时点右上角 💡 小球可再看本说明</view>
+</scroll-view>

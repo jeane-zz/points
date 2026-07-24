@@ -1,0 +1,173 @@
+/* 三分钟小游戏组件样式，复用全局设计令牌 */
+
+/* 卡片小节：继承全局 .section，追加居中（与互动话题 .chat-section 一致） */
+.game-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 按钮内联图标（与 .primary-button / .ghost-button / .danger-button 配合） */
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.game-idle {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-4) 0 var(--sp-2);
+}
+.game-idle-emoji {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  line-height: 1;
+  background: var(--coral-soft);
+  border-radius: 50%;
+  margin-bottom: var(--sp-4);
+}
+.game-btn-full {
+  margin-bottom: var(--sp-3);
+}
+.game-last {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* 卡片弹出动画 */
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: cardPop 0.28s ease;
+}
+@keyframes cardPop {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.game-emoji {
+  font-size: 36px;
+  text-align: center;
+}
+.game-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: var(--sp-4);
+  font-family: var(--font-display);
+  text-align: center;
+}
+.game-desc {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-2);
+  line-height: 1.6;
+  text-align: center;
+  padding: 0 var(--sp-4);
+  font-family: var(--font-display);
+}
+
+.game-image {
+  width: 100%;
+  max-width: 320px;
+  margin-top: var(--sp-4);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  background: var(--bg-2);
+}
+
+.game-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--sp-4);
+  padding: var(--sp-2);
+  max-width: 320px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.game-word-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.game-word-item {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-1);
+  background: var(--bg-2);
+  border-radius: 8px;
+  padding: 4px 8px;
+  line-height: 1.4;
+  flex: 1;
+  text-align: center;
+  margin: 0 2px;
+}
+
+/* 元信息 */
+.game-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: var(--sp-4) 0;
+}
+.game-meta-item {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* 按钮行 */
+.game-actions {
+  display: flex;
+  gap: var(--sp-3);
+  width: 100%;
+  margin-top: var(--sp-4);
+}
+.game-btn-half {
+  flex: 1;
+  width: auto;
+  height: 48px;
+  margin-bottom: 0;
+  box-sizing: border-box;
+}
+
+/* 倒计时数字（珊瑚渐变 + 深呼吸动画由 TS animation 驱动） */
+.game-timer {
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+  background: var(--coral-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin: var(--sp-2) 0;
+  font-family: var(--font-display);
+}
+
+/* 收起文字链接 */
+.game-collapse {
+  margin-top: var(--sp-4);
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+/* 结束标题 */
+.game-done-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--coral-deep);
+  font-family: var(--font-display);
+  margin: var(--sp-4) 0;
+  text-align: center;
+}

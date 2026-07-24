@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "wheel": "/components/wheel/wheel",
+    "mini-game": "/components/mini-game/mini-game",
+    "family-switcher": "/components/family-switcher/family-switcher"
+  }
+}

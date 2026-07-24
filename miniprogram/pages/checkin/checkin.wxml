@@ -1,0 +1,188 @@
+<navigation-bar title="个人打卡" back="{{true}}" bind:back="onGoBack" color="black" background="#FFF">
+  <guide-fab />
+  <view slot="right" class="nav-settings" bindtap="onGoSettings">⚙️</view>
+</navigation-bar>
+
+<wxs src="./time.wxs" module="time" />
+
+<view class="checkin-page">
+  <!-- Tab 栏 -->
+  <view class="tab-bar">
+    <view class="tab-item {{activeTab === 'today' ? 'active' : ''}}" data-tab="today" bindtap="onSwitchTab">今日</view>
+    <view class="tab-item {{activeTab === 'month' ? 'active' : ''}}" data-tab="month" bindtap="onSwitchTab">月视图</view>
+  </view>
+
+  <scroll-view class="tab-content" scroll-y>
+    <!-- ========== 今日 Tab ========== -->
+    <view wx:if="{{activeTab === 'today'}}" class="today-panel">
+      <!-- Hero 卡片 -->
+      <view class="hero-card">
+        <view class="hero-date">{{today}}</view>
+        <view class="hero-main">
+          <view class="hero-left">
+            <view class="hero-count">{{completedCount}}</view>
+            <view class="hero-label">已完成 / {{totalCount}} 项</view>
+          </view>
+          <view class="hero-right">
+            <view class="ring-percent">{{ringPercent}}%</view>
+            <view class="ring-label">完成率</view>
+          </view>
+        </view>
+        <view class="hero-progress">
+          <view class="progress-track">
+            <view class="progress-fill" style="width: {{ringPercent}}%;"></view>
+          </view>
+        </view>
+        <view class="hero-encourage">{{encouragement}}</view>
+      </view>
+
+      <!-- 分类筛选 -->
+      <scroll-view class="category-filter" scroll-x>
+        <view class="filter-list">
+          <view class="filter-pill {{selectedCategoryId === 'all' ? 'active' : ''}}" data-id="all" bindtap="onSelectCategory">
+            <text class="filter-dot" style="background: #999"></text>
+            <text class="filter-name">全部</text>
+          </view>
+          <view wx:for="{{categories}}" wx:key="_id" class="filter-pill {{selectedCategoryId === item._id ? 'active' : ''}}" data-id="{{item._id}}" bindtap="onSelectCategory">
+            <text class="filter-dot" style="background: {{item.color}}"></text>
+            <text class="filter-name">{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 项目列表 -->
+      <view class="project-list">
+        <view wx:if="{{filteredProjects.length === 0}}" class="empty">暂无打卡项目</view>
+        <view wx:for="{{filteredProjects}}" wx:key="_id" class="project-card {{item.completed ? 'done' : ''}}" bindtap="onToggleProject" data-id="{{item._id}}" bindlongpress="onLongPressProject">
+          <view class="project-left">
+            <view class="project-dot" style="background: {{item.categoryColor}}"></view>
+            <view class="project-body">
+              <text class="project-name {{item.completed ? '' : 'active'}}">{{item.name}}</text>
+              <text class="project-category">{{item.categoryName}}</text>
+            </view>
+          </view>
+          <view class="project-right">
+            <view wx:if="{{item.type === 'multi'}}" class="multi-count {{item.count > 0 ? 'show' : ''}}">×{{item.count}}</view>
+            <view wx:if="{{item.type === 'multi'}}" class="add-btn {{item.isMax ? 'disabled' : ''}}" catchtap="onToggleProject" data-id="{{item._id}}">+</view>
+            <view wx:if="{{item.type === 'once'}}" class="check-circle {{item.completed ? 'checked' : ''}}"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 今日时间轴 -->
+      <view class="timeline-section" wx:if="{{records.length > 0}}">
+        <view class="section-title">今日打卡时间轴</view>
+        <view class="timeline">
+          <view wx:for="{{records}}" wx:key="_id" class="timeline-item">
+            <view class="timeline-dot" style="background: {{item.categoryColor}}"></view>
+            <view class="timeline-time">{{time.format(item.timestamp)}}</view>
+            <view class="timeline-name">{{item.projectName}}</view>
+            <view wx:if="{{item.projectType === 'multi'}}" class="timeline-count">×{{item.count}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ========== 月视图 Tab ========== -->
+    <view wx:if="{{activeTab === 'month'}}" class="month-panel">
+      <!-- 月份切换 -->
+      <view class="range-header">
+        <view class="range-arrow" bindtap="onPrevMonth">‹</view>
+        <view class="range-label">{{monthLabel}}</view>
+        <view class="range-arrow" bindtap="onNextMonth">›</view>
+      </view>
+
+      <!-- 统计卡片 -->
+      <view class="stats-row" wx:if="{{monthStats}}">
+        <view class="stats-card">
+          <view class="stats-value pink">{{monthStats.monthlySummary.totalCount}}</view>
+          <view class="stats-label">本月累计次打卡</view>
+        </view>
+        <view class="stats-card">
+          <view class="stats-value pink">{{monthStats.monthlySummary.checkinDays}}</view>
+          <view class="stats-label">打卡天数</view>
+        </view>
+        <view class="stats-card">
+          <view class="stats-value pink">{{monthStats.monthlySummary.bestDayCount}}</view>
+          <view class="stats-label">最佳单日次</view>
+        </view>
+      </view>
+
+      <!-- 分类分布条形图 -->
+      <view class="chart-section" wx:if="{{monthStats && monthStats.categoryBreakdown.length > 0}}">
+        <view class="chart-title">本月打卡分类分布</view>
+        <view class="bar-chart">
+          <view wx:for="{{monthStats.categoryBreakdown}}" wx:key="categoryId" class="bar-row">
+            <view class="bar-label">
+              <view class="bar-dot" style="background: {{item.categoryColor}}"></view>
+              <text>{{item.categoryName}}</text>
+            </view>
+            <view class="bar-track">
+              <view class="bar-fill" style="width: {{item.percentage}}%; background: {{item.categoryColor}};"></view>
+            </view>
+            <view class="bar-value">{{item.count}} · {{item.percentage}}%</view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{monthStats && monthStats.categoryBreakdown.length === 0}}" class="empty-chart">本月暂无打卡数据</view>
+
+      <!-- 打卡热力图 -->
+      <view class="chart-section" wx:if="{{monthStats}}">
+        <view class="chart-title">
+          <text>打卡热力图</text>
+          <view class="heat-legend">
+            <text class="heat-label">少</text>
+            <view class="heat-cell heat-0"></view>
+            <view class="heat-cell heat-1"></view>
+            <view class="heat-cell heat-2"></view>
+            <view class="heat-cell heat-3"></view>
+            <view class="heat-cell heat-4"></view>
+            <text class="heat-label">多</text>
+          </view>
+        </view>
+        <view class="month-calendar">
+          <view class="calendar-weekday" wx:for="{{['一','二','三','四','五','六','日']}}" wx:key="*this">{{item}}</view>
+          <view wx:for="{{monthCalendar}}" wx:key="index" class="month-day {{item.className}}" bindtap="onShowDayDetail" data-date="{{item.date}}">
+            <view class="month-day-inner">
+              <text wx:if="{{!item.isEmpty}}">{{item.dayNum}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 日期详情浮层 -->
+  <view class="detail-mask {{showDetail ? 'show' : ''}}" bindtap="onCloseDetail"></view>
+  <view class="detail-sheet {{showDetail ? 'show' : ''}}">
+    <view class="detail-header">
+      <view class="detail-title">{{detailDate}} 打卡详情</view>
+      <view wx:if="{{detailIsToday}}" class="detail-today">今天</view>
+      <view class="detail-close" bindtap="onCloseDetail">✕</view>
+    </view>
+    <scroll-view class="detail-body" scroll-y>
+      <view wx:if="{{detailItems.length === 0}}" class="empty">当天没有打卡记录</view>
+      <view wx:for="{{detailItems}}" wx:key="project._id" class="detail-item">
+        <view class="detail-left">
+          <view class="detail-dot" style="background: {{item.project.categoryColor}}"></view>
+          <text class="detail-name">{{item.project.name}}</text>
+        </view>
+        <view class="detail-right">
+          <view wx:if="{{item.count > 0}}" class="detail-status done">✓ 已完成</view>
+          <view wx:if="{{item.project.type === 'multi' && item.count > 0}}" class="detail-count">×{{item.count}}</view>
+          <view wx:if="{{item.count === 0}}" class="detail-status">未完成</view>
+        </view>
+      </view>
+
+      <view wx:if="{{detailRecords.length > 0}}" class="detail-timeline">
+        <view class="detail-timeline-title">打卡记录</view>
+        <view wx:for="{{detailRecords}}" wx:key="_id" class="detail-timeline-item">
+          <view class="detail-timeline-dot" style="background: {{item.categoryColor}}"></view>
+          <text>{{time.format(item.timestamp)}}</text>
+          <text class="detail-timeline-name">{{item.projectName}}</text>
+          <text wx:if="{{item.projectType === 'multi'}}" class="detail-count">×{{item.count}}</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

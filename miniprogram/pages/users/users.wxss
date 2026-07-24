@@ -1,0 +1,272 @@
+/* users 页专属；基础类见 app.wxss */
+
+/* 当前身份 */
+.role-badge { display: inline-block; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill); background: var(--field); color: var(--text-2); font-size: 15px; font-weight: 700; }
+.role-badge.admin { background: var(--coral-soft); color: var(--coral-deep); }
+
+/* 身份切换：分栏胶囊（仅真实管理员可见） */
+.role-switch {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: 4px;
+  background: var(--field);
+  border-radius: var(--r-pill);
+}
+.role-switch .seg {
+  flex: 1;
+  text-align: center;
+  min-height: 36px;
+  line-height: 36px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-2);
+  border-radius: var(--r-pill);
+  transition: all 0.15s ease;
+}
+.role-switch .seg.active {
+  background: var(--card);
+  color: var(--coral-deep);
+  box-shadow: var(--sh-row);
+}
+.role-switch .seg:active { transform: scale(0.97); }
+
+/* 小朋友列表 */
+.user-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  background: var(--card);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-row);
+  transition: transform 0.12s ease;
+}
+.user-item:last-child { margin-bottom: 0; }
+.user-item:active { transform: scale(0.98); }
+.user-item.active { background: var(--coral-soft); }
+
+.kid-info { display: flex; align-items: center; gap: var(--sp-3); }
+.kid-avatar { width: 40px; height: 40px; border-radius: 50%; }
+.kid-emoji { width: 40px; height: 40px; line-height: 40px; text-align: center; font-size: 26px; background: var(--field); border-radius: 50%; }
+.kid-name { font-size: 15px; color: var(--text-1); font-weight: 600; }
+.kid-right { display: flex; align-items: center; gap: var(--sp-2); }
+.kid-tag { padding: 2px 10px; border-radius: var(--r-pill); background: var(--coral); color: #fff; font-size: 12px; font-weight: 700; }
+.kid-btn {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--field);
+  border-radius: 50%;
+  transition: transform 0.12s ease;
+}
+.kid-btn:active { transform: scale(0.92); background: var(--coral-soft); }
+.kid-btn .icon { width: 16px; height: 16px; }
+
+/* 新增小朋友 */
+.kid-add {
+  min-height: 48px;
+  line-height: 48px;
+  text-align: center;
+  margin-top: var(--sp-2);
+  color: var(--coral-deep);
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.12s ease;
+}
+.kid-add:active { transform: scale(0.98); opacity: 0.8; }
+
+/* 通用设置行 */
+.user-row { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.user-row:last-child { border-bottom: none; }
+.user-row text { font-size: 15px; color: var(--text-1); font-weight: 600; }
+.link { display: flex; align-items: center; gap: 4px; }
+.link .icon-chevron { width: 14px; height: 14px; }
+
+/* 食谱入口卡片 */
+.recipe-entry { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.recipe-entry:active { opacity: 0.7; }
+.recipe-entry-main { display: flex; flex-direction: column; gap: 2px; }
+.recipe-entry-title { font-size: 15px; color: var(--text-1); font-weight: 600; }
+.recipe-entry-desc { font-size: 12px; color: var(--text-2); }
+
+/* 邀请码 */
+.invite-row { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: var(--sp-2) 0; }
+.invite-row text:first-child { font-size: 15px; color: var(--text-1); font-weight: 600; }
+
+.editor-label { font-size: 13px; color: var(--text-2); margin: var(--sp-3) 0 var(--sp-2); }
+
+/* emoji 头像选择器 */
+.emoji-row { white-space: nowrap; }
+.emoji-chip {
+  display: inline-block;
+  width: 48px; height: 48px;
+  line-height: 48px;
+  text-align: center;
+  font-size: 26px;
+  margin-right: var(--sp-2);
+  background: var(--field);
+  border-radius: var(--r-md);
+  border: 2px solid transparent;
+  box-sizing: border-box;
+}
+.emoji-chip.active { border-color: var(--coral); background: var(--coral-soft); }
+
+/* 家庭成员（内联） */
+.nick-input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  background: var(--field);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 0 var(--sp-4);
+  margin-top: var(--sp-3);
+  color: var(--text-1);
+  font-size: 15px;
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.member-row:last-child { border-bottom: none; }
+.member-info { display: flex; align-items: center; gap: var(--sp-2); }
+.member-name { font-size: 16px; font-weight: 700; color: var(--text-1); }
+.member-text { display: flex; flex-direction: column; gap: 2px; }
+.member-sub { font-size: 12px; color: var(--text-2); }
+.role-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+}
+.role-badge.admin { background: var(--coral-soft); color: var(--coral-deep); }
+.role-badge.user { background: #eef1f5; color: var(--text-2); }
+.me-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: #e8f3ff;
+  color: #2b7de9;
+  font-weight: 600;
+}
+.member-actions { display: flex; gap: var(--sp-2); }
+.member-actions button { margin: 0; }
+
+/* 小号按钮（改昵称/转让/移除），内容宽度、不撑满整行 */
+button.sm { font-size: 12px; padding: 4px var(--sp-3); height: 30px; line-height: 30px; width: auto; flex: 0 0 auto; }
+button.ghost-button.sm { background: var(--field); color: var(--text-1); }
+button.danger-button.sm { background: #fdecea; color: #e64340; }
+
+/* 编辑昵称行 */
+.edit-row { padding: var(--sp-3) 0; }
+.edit-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.edit-actions button { margin: 0; }
+
+/* 邀请码下方按钮：并排一行，主按钮（分享）占比更大 */
+.btn-row { display: flex; flex-direction: row; gap: var(--sp-3); margin-top: var(--sp-4); }
+.btn-row button { flex: 1; margin: 0; white-space: nowrap; }
+.btn-row .primary-button { flex: 2; }
+.btn-row .ghost-button { flex: 1; }
+
+/* 编辑小朋友弹层 */
+.edit-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(90, 74, 66, 0.35);
+  display: flex;
+  align-items: flex-end;
+  z-index: 100;
+}
+.edit-panel {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--card);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  padding: var(--sp-6) var(--sp-5) calc(var(--sp-6) + env(safe-area-inset-bottom));
+  box-shadow: 0 -8rpx 24rpx rgba(90, 74, 66, 0.12);
+}
+.edit-title { font-size: 17px; font-weight: 700; color: var(--text-1); margin-bottom: var(--sp-4); text-align: center; }
+
+/* 头像选择：预览 + 操作按钮 */
+.avatar-pick { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-2); }
+.avatar-preview { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; }
+.avatar-preview-emoji { width: 64px; height: 64px; line-height: 64px; text-align: center; font-size: 40px; background: var(--field); border-radius: 50%; flex-shrink: 0; }
+.avatar-actions { display: flex; flex-direction: column; gap: var(--sp-2); }
+.pick-btn {
+  height: 40px;
+  line-height: 40px;
+  padding: 0 var(--sp-4);
+  text-align: center;
+  background: var(--coral-soft);
+  color: var(--coral-deep);
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 700;
+}
+.pick-btn.ghost { background: var(--field); color: var(--text-2); }
+.pick-btn:active { transform: scale(0.97); }
+
+/* 覆盖 ghost-button 在邀请码区的间距 */
+.ghost-button { margin-bottom: 0; }
+
+/* 退出家庭（危险操作） */
+.danger-button {
+  width: 100%;
+  height: 48px;
+  line-height: 48px;
+  text-align: center;
+  background: var(--card);
+  color: #e64340;
+  border: 1px solid rgba(230, 67, 64, 0.4);
+  border-radius: var(--r-md);
+  font-size: 15px;
+  font-weight: 700;
+}
+.danger-button:active { background: rgba(230, 67, 64, 0.08); }
+
+/* D2 切换家庭入口 */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 26rpx;
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-row);
+  margin-bottom: var(--sp-3);
+}
+.switch-row-label { font-size: 28rpx; font-weight: 600; color: var(--text-1); }
+.switch-row-arrow { font-size: 24rpx; color: var(--text-2); }
+
+/* D6/D9 围观只读横幅 */
+.spectator-banner {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  background: linear-gradient(135deg, #eef2ff 0%, #f3eaff 100%);
+  border: 2rpx solid #d6c9ff;
+  border-radius: var(--r-xl);
+  padding: 16rpx 22rpx;
+  margin-bottom: var(--sp-3);
+  box-shadow: 0 8rpx 24rpx rgba(123, 102, 255, 0.12);
+}
+.spectator-icon { font-size: 32rpx; }
+.spectator-text-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.spectator-text { font-size: 28rpx; font-weight: 700; color: #5b4bd6; }
+.spectator-tip { font-size: 22rpx; color: #8a7fd0; }
+.spectator-actions { flex-shrink: 0; }
+.apply-btn {
+  background: #5b4bd6;
+  color: #fff;
+  font-size: 24rpx;
+  font-weight: 700;
+  padding: 8rpx 22rpx;
+  border-radius: var(--r-pill);
+}
+.apply-btn:active { transform: scale(0.94); }
+

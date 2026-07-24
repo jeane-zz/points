@@ -1,0 +1,40 @@
+<view wx:if="{{visible}}" class="switcher-mask" bindtap="close">
+  <view class="switcher-panel" catchtap="noop">
+    <view class="switcher-head">
+      <text class="switcher-title">切换家庭</text>
+      <view class="switcher-close" bindtap="close">✕</view>
+    </view>
+    <view wx:if="{{items.length === 0}}" class="switcher-empty">暂无其他家庭</view>
+    <scroll-view wx:else class="switcher-list" scroll-y>
+      <view
+        wx:for="{{items}}"
+        wx:key="familyId"
+        class="switcher-item {{item.isActive ? 'active' : ''}}"
+        bindtap="onSelect"
+        data-familyid="{{item.familyId}}"
+      >
+        <view class="switcher-info">
+          <text class="switcher-name">{{item.familyName}}</text>
+          <text class="switcher-tag">{{item.kind === 'home' ? '我的家庭' : '围观中'}}</text>
+        </view>
+        <view class="switcher-right">
+          <text wx:if="{{item.isActive}}" class="switcher-current">当前</text>
+          <block wx:if="{{item.kind === 'spectating'}}">
+            <view
+              class="switcher-apply"
+              catchtap="onApply"
+              data-familyid="{{item.familyId}}"
+              data-name="{{item.familyName}}"
+            >申请加入</view>
+            <view
+              class="switcher-exit"
+              catchtap="onExit"
+              data-familyid="{{item.familyId}}"
+              data-name="{{item.familyName}}"
+            >退出围观</view>
+          </block>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

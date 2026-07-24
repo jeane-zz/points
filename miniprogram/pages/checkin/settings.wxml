@@ -1,0 +1,149 @@
+<navigation-bar title="打卡设置" back="{{true}}" bind:back="onGoBack" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+
+<view class="settings-page">
+  <scroll-view class="settings-body" scroll-y>
+    <!-- 分类管理 -->
+    <view class="settings-section">
+      <view class="section-header">
+        <view class="section-title">分类管理</view>
+        <view class="section-action" bindtap="onAddCategory">+ 新增分类</view>
+      </view>
+
+      <view class="subsection-title">预定义分类</view>
+      <view wx:for="{{categories}}" wx:key="_id" wx:if="{{!item.isCustom}}" class="settings-row">
+        <view class="row-left">
+          <view class="row-dot" style="background: {{item.color}}"></view>
+          <input class="row-input" value="{{item.name}}" data-item="{{item}}" bindblur="onEditCategory" />
+        </view>
+        <view class="row-right">
+          <view class="row-badge fixed">固定</view>
+        </view>
+      </view>
+
+      <view class="subsection-title">自定义分类</view>
+      <view wx:if="{{!hasCustomCategories}}" class="empty">暂无自定义分类</view>
+      <view wx:for="{{categories}}" wx:key="_id" wx:if="{{item.isCustom}}" class="settings-row">
+        <view class="row-left">
+          <view class="row-dot" style="background: {{item.color}}"></view>
+          <input class="row-input" value="{{item.name}}" data-item="{{item}}" bindblur="onEditCategory" />
+        </view>
+        <view class="row-right">
+          <view class="row-dot-btn" bindtap="onEditCategory" data-item="{{item}}" style="background: {{item.color}}">🎨</view>
+          <view class="row-delete" bindtap="onDeleteCategory" data-item="{{item}}">删除</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 项目管理 -->
+    <view class="settings-section">
+      <view class="section-header">
+        <view class="section-title">项目管理</view>
+        <view class="section-row">
+          <view class="section-action reorder" bindtap="onToggleReorder">{{reorderMode ? '完成' : '排序'}}</view>
+          <view class="section-action" bindtap="onAddProject">+ 新增项目</view>
+        </view>
+      </view>
+
+      <view class="subsection-title">预置项目</view>
+      <view wx:for="{{projects}}" wx:key="_id" wx:if="{{item.isPreset}}" class="settings-row {{item.enabled ? '' : 'disabled'}}">
+        <view class="row-left">
+          <view class="row-dot" style="background: {{item.categoryColor}}"></view>
+          <view class="row-body">
+            <text class="row-name">{{item.name}}</text>
+            <text class="row-meta">{{item.type === 'once' ? '单次' : '多次'}} · {{item.categoryName}}</text>
+          </view>
+        </view>
+        <view class="row-right">
+          <view wx:if="{{reorderMode}}" class="row-row">
+            <view class="reorder-btn" bindtap="onMoveProject" data-index="{{index}}" data-direction="-1">↑</view>
+            <view class="reorder-btn" bindtap="onMoveProject" data-index="{{index}}" data-direction="1">↓</view>
+          </view>
+          <view wx:else class="row-row">
+            <switch class="row-switch" checked="{{item.enabled}}" data-item="{{item}}" bindchange="onToggleProjectEnabled" />
+            <view class="row-edit" bindtap="onEditProject" data-item="{{item}}">编辑</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="subsection-title">自定义项目</view>
+      <view wx:if="{{!hasCustomProjects}}" class="empty">暂无自定义项目</view>
+      <view wx:for="{{projects}}" wx:key="_id" wx:if="{{!item.isPreset}}" class="settings-row {{item.enabled ? '' : 'disabled'}}">
+        <view class="row-left">
+          <view class="row-dot" style="background: {{item.categoryColor}}"></view>
+          <view class="row-body">
+            <text class="row-name">{{item.name}}</text>
+            <text class="row-meta">{{item.type === 'once' ? '单次' : '多次'}} · {{item.categoryName}}</text>
+          </view>
+        </view>
+        <view class="row-right">
+          <view wx:if="{{reorderMode}}" class="row-row">
+            <view class="reorder-btn" bindtap="onMoveProject" data-index="{{index}}" data-direction="-1">↑</view>
+            <view class="reorder-btn" bindtap="onMoveProject" data-index="{{index}}" data-direction="1">↓</view>
+          </view>
+          <view wx:else class="row-row">
+            <view class="row-edit" bindtap="onEditProject" data-item="{{item}}">编辑</view>
+            <view class="row-delete" bindtap="onDeleteProject" data-item="{{item}}">删除</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>
+
+<!-- 分类弹窗 -->
+<view class="modal-mask {{showCategoryModal ? 'show' : ''}}" bindtap="onCloseCategoryModal"></view>
+<view class="modal-sheet {{showCategoryModal ? 'show' : ''}}">
+  <view class="modal-header">
+    <view class="modal-title">{{editingCategory ? '编辑分类' : '新增分类'}}</view>
+    <view class="modal-close" bindtap="onCloseCategoryModal">✕</view>
+  </view>
+  <view class="modal-body">
+    <input class="modal-input" placeholder="分类名称（1-6字）" value="{{categoryNameInput}}" maxlength="6" bindinput="onCategoryNameInput" />
+    <view wx:if="{{!editingCategory || editingCategory.isCustom}}" class="color-panel">
+      <view wx:for="{{categoryColors}}" wx:key="*this" class="color-cell {{selectedColor === item ? 'active' : ''}}" style="background: {{item}}" bindtap="onSelectColor" data-color="{{item}}"></view>
+    </view>
+    <view wx:if="{{editingCategory && !editingCategory.isCustom}}" class="hint">预定义分类颜色固定不可修改</view>
+  </view>
+  <view class="modal-footer">
+    <view class="modal-btn cancel" bindtap="onCloseCategoryModal">取消</view>
+    <view class="modal-btn confirm" bindtap="onSaveCategory">保存</view>
+  </view>
+</view>
+
+<!-- 项目弹窗 -->
+<view class="modal-mask {{showProjectModal ? 'show' : ''}}" bindtap="onCloseProjectModal"></view>
+<view class="modal-sheet {{showProjectModal ? 'show' : ''}}">
+  <view class="modal-header">
+    <view class="modal-title">{{editingProject ? '编辑项目' : '新增项目'}}</view>
+    <view class="modal-close" bindtap="onCloseProjectModal">✕</view>
+  </view>
+  <view class="modal-body">
+    <input class="modal-input" placeholder="项目名称（1-15字）" value="{{projectNameInput}}" maxlength="15" bindinput="onProjectNameInput" />
+    <view class="modal-row">
+      <text class="modal-label">类型</text>
+      <radio-group class="radio-group" bindchange="onProjectTypeChange">
+        <label class="radio-label">
+          <radio value="once" checked="{{projectType === 'once'}}" />
+          <text>单次完成</text>
+        </label>
+        <label class="radio-label">
+          <radio value="multi" checked="{{projectType === 'multi'}}" />
+          <text>多次执行</text>
+        </label>
+      </radio-group>
+    </view>
+    <view class="modal-row">
+      <text class="modal-label">分类</text>
+      <picker mode="selector" range="{{categories}}" range-key="name" value="{{projectCategoryIndex}}" bindchange="onProjectCategoryChange">
+        <view class="picker-value">
+          {{projectCategoryName}}
+        </view>
+      </picker>
+    </view>
+  </view>
+  <view class="modal-footer">
+    <view class="modal-btn cancel" bindtap="onCloseProjectModal">取消</view>
+    <view class="modal-btn confirm" bindtap="onSaveProject">保存</view>
+  </view>
+</view>

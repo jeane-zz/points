@@ -1,0 +1,10 @@
+<view class="wheel-wrap">
+  <!-- 顶部指针 -->
+  <view class="wheel-pointer"></view>
+  <!-- 转盘：conic-gradient 背景 + 旋转动画 -->
+  <view class="wheel" style="background: {{gradient}}; transform: rotate({{rotation}}deg); transition: transform {{durCss}} cubic-bezier(0.17, 0.67, 0.22, 0.99);"></view>
+  <!-- 中心转动按钮（不随转盘旋转） -->
+  <view class="wheel-center {{spinning ? 'disabled' : ''}}" bindtap="spin">
+    <text class="wheel-center-text">{{spinning ? '转动中' : '转动'}}</text>
+  </view>
+</view>

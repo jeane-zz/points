@@ -1,0 +1,38 @@
+<navigation-bar title="家庭" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<scroll-view class="page-body" scroll-y>
+  <view class="family-hero">
+    <text class="emoji">🏠</text>
+    <view class="family-title">家庭积分空间</view>
+    <view class="family-sub">创建或加入家庭，和家人一起记录成长</view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">创建家庭</view>
+    <view class="hint">创建后获得邀请码，家人输入即可共享同一份积分数据。</view>
+    <input class="nick-input" placeholder="你的昵称，如：爸爸" maxlength="20" value="{{nickname}}" bindinput="onNicknameInput" />
+    <view class="family-actions">
+      <button class="primary-button" bindtap="onCreate" loading="{{creating}}">创建新家庭</button>
+    </view>
+    <block wx:if="{{inviteCode}}">
+      <view class="code-box">
+        <text class="code-label">邀请码</text>
+        <text class="code">{{inviteCode}}</text>
+      </view>
+      <view class="btn-row">
+        <button class="primary-button" bindtap="onCopy">复制邀请码</button>
+        <button class="ghost-button" bindtap="onEnter">进入</button>
+      </view>
+    </block>
+  </view>
+
+  <view class="section">
+    <view class="section-title">加入家庭</view>
+    <input class="nick-input" placeholder="你的昵称，如：妈妈" maxlength="20" value="{{nickname}}" bindinput="onNicknameInput" />
+    <input class="code-input" placeholder="输入 6 位邀请码" maxlength="6" value="{{codeInput}}" bindinput="onInput" />
+    <view class="family-actions">
+      <button class="primary-button" bindtap="onJoin" loading="{{joining}}">加入</button>
+    </view>
+  </view>
+
+</scroll-view>

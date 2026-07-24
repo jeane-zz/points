@@ -1,0 +1,59 @@
+<navigation-bar title="加入家庭" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<scroll-view class="page-body" scroll-y>
+  <!-- 申请表单 -->
+  <block wx:if="{{mode === 'request'}}">
+    <view class="join-hero">
+      <text class="emoji">✉️</text>
+      <view class="join-title">申请加入家庭</view>
+      <view class="join-sub">提交后需管理员审核通过，才能查看家庭数据</view>
+    </view>
+    <view class="section">
+      <view class="section-title">你的昵称</view>
+      <input class="nick-input" placeholder="如：妈妈" maxlength="20" value="{{nickname}}" bindinput="onNicknameInput" />
+      <view class="hint">邀请码：{{inviteCode}}</view>
+      <button class="primary-button" bindtap="onSubmit" loading="{{requesting}}">提交申请</button>
+    </view>
+  </block>
+
+  <!-- 等待审核 -->
+  <block wx:elif="{{mode === 'pending'}}">
+    <view class="join-hero">
+      <text class="emoji">⏳</text>
+      <view class="join-title">等待管理员审核</view>
+      <view class="join-sub">申请已提交，管理员通过后会自动进入家庭</view>
+    </view>
+    <view class="section">
+      <view class="pending-card">
+        <text class="pending-label">申请昵称</text>
+        <text class="pending-val">{{pendingNickname}}</text>
+        <text class="pending-label" wx:if="{{requestedAtText}}">提交时间</text>
+        <text class="pending-val">{{requestedAtText}}</text>
+      </view>
+      <view class="hint">你可以先离开，稍后回来查看；管理员通过后再次打开即可进入。</view>
+      <button class="ghost-button" bindtap="onRefresh">刷新状态</button>
+    </view>
+  </block>
+
+  <!-- 被拒绝 -->
+  <block wx:elif="{{mode === 'rejected'}}">
+    <view class="join-hero">
+      <text class="emoji">🚫</text>
+      <view class="join-title">申请未通过</view>
+      <view class="join-sub">管理员未通过本次申请，可重新提交</view>
+    </view>
+    <view class="section">
+      <button class="primary-button" bindtap="onRetry">重新申请</button>
+      <button class="ghost-button" bindtap="onBackHome">返回</button>
+    </view>
+  </block>
+
+  <!-- 无邀请码 -->
+  <block wx:else>
+    <view class="join-hero">
+      <text class="emoji">🔑</text>
+      <view class="join-title">需要邀请码</view>
+      <view class="join-sub">请让家庭成员分享邀请码给你</view>
+    </view>
+  </block>
+</scroll-view>

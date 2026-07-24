@@ -1,0 +1,104 @@
+/* tasks 页专属：固定项目拖拽排序；基础类见 app.wxss */
+
+.section-title { display: flex; align-items: center; justify-content: space-between; }
+.section-title .hint { margin-top: 0; margin-left: var(--sp-2); }
+
+/* 拖拽区域（普通流布局） */
+.drag-area { position: relative; width: 100%; }
+.drag-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 96rpx;
+  box-sizing: border-box;
+  padding: 0 var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-row);
+  margin-bottom: var(--sp-2);
+  /* 非拖拽项移位时平滑过渡；拖拽项通过 .dragging 覆盖为 none */
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.drag-item.dragging {
+  transition: box-shadow 0.15s ease;
+  background: var(--coral-soft);
+  box-shadow: 0 8rpx 20rpx rgba(255, 122, 147, 0.28);
+  z-index: 10;
+}
+.drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 96rpx;
+  margin-right: var(--sp-2);
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+.drag-handle .icon { width: 18px; height: 18px; }
+.drag-item.dragging .drag-handle { opacity: 0.8; }
+.drag-name { flex: 1; color: var(--text-1); font-size: 15px; font-weight: 600; }
+
+/* 拖拽目标占位虚线框 */
+.drop-placeholder {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 96rpx;
+  box-sizing: border-box;
+  border: 2px dashed var(--coral);
+  border-radius: var(--r-md);
+  background: rgba(255, 122, 147, 0.06);
+  pointer-events: none;
+  z-index: 5;
+  transition: top 0.1s ease;
+}
+
+/* 自定义项目行 */
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 56px;
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  background: var(--card);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-row);
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 600;
+}
+.task-row:last-child { margin-bottom: 0; }
+.task-row .status { color: var(--text-3); font-size: 13px; }
+
+/* 新增自定义项目 */
+.add-row { display: flex; gap: var(--sp-3); margin-top: var(--sp-3); }
+.add-row .text-input { flex: 1; margin-bottom: 0; }
+.add-row .add-btn {
+  width: 80px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--coral-grad);
+  color: #fff;
+  border-radius: var(--r-pill);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: var(--sh-btn);
+  transition: transform 0.12s ease;
+}
+.add-row .add-btn:active { transform: scale(0.97); }
+
+/* 非管理员提示 */
+.lock-hint { font-size: 13px; color: var(--text-3); margin-top: var(--sp-3); }
+
+/* 删除按钮（复用钱包页语义但本地化） */
+.task-del {
+  width: 32px; height: 32px; line-height: 32px; text-align: center;
+  font-size: 14px; color: var(--text-3); background: var(--field); border-radius: 50%;
+  transition: transform 0.12s ease;
+}
+.task-del:active { transform: scale(0.97); background: var(--danger-soft); color: var(--danger); }
+.task-del .icon { width: 14px; height: 14px; vertical-align: middle; }

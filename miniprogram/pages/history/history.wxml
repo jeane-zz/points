@@ -1,0 +1,27 @@
+<navigation-bar title="历史记录" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<view class="page-body">
+  <view class="section">
+    <view class="section-title">选择日期</view>
+    <picker mode="date" value="{{currentDate}}" start="{{startDate}}" end="{{endDate}}" bindchange="onDateChange">
+      <view class="picker-row">{{currentDate}}</view>
+    </picker>
+    <view class="date-nav">
+      <view class="date-nav-btn {{currentDate <= startDate ? 'disabled' : ''}}" bindtap="prevDay">‹ 前一天</view>
+      <view class="date-nav-btn {{currentDate >= endDate ? 'disabled' : ''}}" bindtap="nextDay">后一天 ›</view>
+    </view>
+  </view>
+  <view class="section">
+    <view class="section-title">任务完成情况</view>
+    <block wx:for="{{taskList}}" wx:key="id">
+      <view class="history-row {{isSpectator ? 'readonly' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
+        <text class="history-name">{{item.name}}</text>
+        <text wx:if="{{item.type === 'penalty'}}" class="penalty-tag">减分</text>
+        <view class="history-status {{item.completed ? 'done' : 'todo'}}">
+          <view class="icon {{item.completed ? 'icon-checked' : 'icon-unchecked'}}"></view>
+          <text>{{item.completed ? '已完成' : '未完成'}}</text>
+        </view>
+      </view>
+    </block>
+  </view>
+</view>

@@ -1,0 +1,12 @@
+/* logs 页专属 */
+.scrollarea { min-height: 100vh; padding: var(--sp-4); box-sizing: border-box; }
+.log-item {
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  background: var(--card);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-row);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.log-item:last-child { margin-bottom: 0; }

@@ -1,0 +1,182 @@
+@import "styles/icons.wxss";
+
+/* ============================================================
+   全局设计令牌 · 欢快马卡龙色系
+   草莓粉主色、薄荷绿辅色、奶油渐变背景、轻盈柔和投影
+   ============================================================ */
+page {
+  /* —— 主色（草莓马卡龙）—— */
+  --coral: #FFAFA3;
+  --coral-deep: #FF8577;
+  --coral-soft: #FFF0EE;
+  --coral-grad: linear-gradient(135deg, #FFBDB3 0%, #FFAFA3 100%);
+  /* —— 辅助色（马卡龙六色拼盘）—— */
+  --mint: #A8E6CF;         /* 薄荷马卡龙 */
+  --mint-deep: #6ECBA0;    /* 减分项文字 / 深薄荷 */
+  --mint-soft: #E6F8F0;    /* 减分项浅薄荷底 */
+  --sky: #A2D6F9;          /* 蓝莓马卡龙 */
+  --purple: #D4C5F9;       /* 薰衣草马卡龙 */
+  --yellow: #FFE9A5;       /* 柠檬马卡龙 */
+  --orange: #FFD3B4;       /* 蜜桃马卡龙 */
+  /* —— 文字（暖棕灰，不刺眼）—— */
+  --text-1: #4A3F38;
+  --text-2: #8C827A;
+  --text-3: #B5ACA4;
+  /* —— 中性（半透明奶油基底，透明度 0.6）—— */
+  --line: rgba(242, 237, 232, 0.6);
+  --card: rgba(255, 255, 255, 0.6);
+  --field: rgba(255, 248, 245, 0.6);
+  --bg: #FFFAF5;
+  /* —— 功能色 —— */
+  --success: #A8E6CF;
+  --danger: #FFAFA3;
+  --danger-soft: rgba(255, 240, 238, 0.6);
+  --disabled-bg: rgba(240, 237, 234, 0.6);
+  --disabled-fg: #C5BEB8;
+  /* —— 渐变（夏日天空→日落）—— */
+  --bg-grad: linear-gradient(180deg, #6BC5D9 0%, #8FD4C5 20%, #C5E8A0 40%, #FFEA9D 60%, #FFD3B4 80%, #FFAFA3 100%);
+  --hero-grad: linear-gradient(135deg, rgba(255, 189, 179, 0.65) 0%, rgba(255, 175, 163, 0.65) 55%, rgba(255, 211, 180, 0.65) 100%);
+  /* —— 圆角 —— */
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+  --r-pill: 999px;
+  /* —— 阴影（草莓粉柔和投影）—— */
+  --sh-card: 0 8rpx 30rpx rgba(255, 175, 163, 0.12);
+  --sh-row: 0 6rpx 18rpx rgba(140, 120, 100, 0.05);
+  --sh-btn: 0 8rpx 20rpx rgba(255, 175, 163, 0.30);
+  /* —— 间距（8px 栅格）—— */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+  /* —— 字体 —— */
+  --font-display: "Yuanti SC", "PingFang SC", sans-serif;
+
+  color: var(--text-1);
+  font-family: "PingFang SC", sans-serif;
+  display: block;
+  min-height: 100vh;
+  background: #E1F0F8;
+}
+
+/* —— 页面容器 —— */
+.page-body {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--sp-4);
+  background: rgba(210, 230, 245, 0.7);
+}
+
+/* —— 卡片 —— */
+.section {
+  background: var(--card);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-4);
+  box-shadow: var(--sh-card);
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-display);
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: var(--sp-2);
+}
+
+.empty {
+  color: var(--text-3);
+  font-size: 14px;
+  text-align: center;
+  padding: var(--sp-6) 0;
+}
+
+.status { color: var(--text-2); font-size: 13px; }
+.picker-value { color: var(--coral-deep); font-size: 16px; font-weight: 700; }
+
+/* —— 输入 —— */
+.text-input {
+  width: 100%;
+  height: 48px;
+  line-height: 48px;
+  padding: 0 var(--sp-4);
+  background: var(--field);
+  border-radius: var(--r-pill);
+  margin-bottom: var(--sp-3);
+  box-sizing: border-box;
+  color: var(--text-1);
+}
+
+/* —— 按钮：圆润饱满 + 轻快按压反馈 —— */
+.primary-button {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--coral-grad);
+  color: #fff;
+  border-radius: var(--r-pill);
+  margin-bottom: var(--sp-3);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: var(--sh-btn);
+  transition: transform 0.12s ease;
+}
+.primary-button:active { transform: scale(0.97); }
+
+.ghost-button {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--coral-soft);
+  color: var(--coral-deep);
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform 0.12s ease;
+}
+.ghost-button:active { transform: scale(0.97); }
+
+.danger-button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--sp-4);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.12s ease;
+}
+.danger-button:active { transform: scale(0.97); }
+
+/* —— 小标签/分值丸 —— */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pill-coral { background: var(--coral); color: #fff; }
+.pill-soft { background: var(--coral-soft); color: var(--coral-deep); }
+
+/* —— 链接文字 —— */
+.link { font-size: 14px; color: var(--coral-deep); font-weight: 700; }
+
+/* —— 标题图标 —— */
+.title-icon { width: 20px; height: 20px; margin-right: 6px; vertical-align: middle; }

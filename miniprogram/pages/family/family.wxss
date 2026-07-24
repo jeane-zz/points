@@ -1,0 +1,121 @@
+/* family 页专属；基础类见 app.wxss */
+
+.family-hero {
+  text-align: center;
+  padding: var(--sp-6) 0;
+}
+.family-hero .emoji { font-size: 64px; }
+.family-title { font-size: 22px; font-weight: 800; color: var(--text-1); margin-top: var(--sp-3); }
+.family-sub { font-size: 13px; color: var(--text-2); margin-top: var(--sp-1); }
+
+.code-box { margin: var(--sp-4) 0; padding: var(--sp-4); background: var(--coral-soft); border-radius: var(--r-lg); text-align: center; }
+.code-label { font-size: 13px; color: var(--text-2); }
+.code { display: block; font-size: 28px; font-weight: 800; color: var(--coral-deep); letter-spacing: 4px; margin-top: var(--sp-1); }
+
+.code-input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  background: var(--field);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 0 var(--sp-4);
+  margin-top: var(--sp-3);
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--text-1);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+.family-actions { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-4); }
+.family-actions button { margin: 0; }
+
+/* D2 切换家庭入口 */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 26rpx;
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-row);
+  margin-bottom: var(--sp-3);
+}
+.switch-row-label { font-size: 28rpx; font-weight: 600; color: var(--text-1); }
+.switch-row-arrow { font-size: 24rpx; color: var(--text-2); }
+
+/* 昵称输入框（创建/加入共用） */
+.nick-input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  background: var(--field);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 0 var(--sp-4);
+  margin-top: var(--sp-3);
+  color: var(--text-1);
+  font-size: 15px;
+}
+
+/* 邀请码下方按钮：并排一行，主按钮占比更大 */
+.btn-row { display: flex; flex-direction: row; gap: var(--sp-3); margin-top: var(--sp-4); }
+.btn-row button { flex: 1; margin: 0; white-space: nowrap; }
+.btn-row .primary-button { flex: 2; }
+.btn-row .ghost-button { flex: 1; }
+
+/* 昵称输入框（创建/加入/编辑共用） */
+.nick-input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  background: var(--field);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 0 var(--sp-4);
+  margin-top: var(--sp-3);
+  color: var(--text-1);
+  font-size: 15px;
+}
+
+/* 成员列表 */
+.member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--divider, #eee);
+}
+.member-row:last-child { border-bottom: none; }
+.member-info { display: flex; align-items: center; gap: var(--sp-2); }
+.member-name { font-size: 16px; font-weight: 700; color: var(--text-1); }
+.role-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+}
+.role-badge.admin { background: var(--coral-soft); color: var(--coral-deep); }
+.role-badge.user { background: #eef1f5; color: var(--text-2); }
+.me-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: #e8f3ff;
+  color: #2b7de9;
+  font-weight: 600;
+}
+.member-actions { display: flex; gap: var(--sp-2); }
+.member-actions button { margin: 0; }
+
+/* 小号按钮 */
+button.sm { font-size: 13px; padding: 0 var(--sp-3); height: 32px; line-height: 32px; }
+button.ghost-button.sm { background: var(--field); color: var(--text-1); }
+button.danger-button.sm { background: #fdecea; color: #e64340; }
+
+/* 编辑昵称行 */
+.edit-row { padding: var(--sp-3) 0; }
+.edit-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.edit-actions button { margin: 0; }

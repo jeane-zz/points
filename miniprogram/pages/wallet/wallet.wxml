@@ -1,0 +1,109 @@
+<navigation-bar title="积分钱包" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+  <guide-fab />
+<scroll-view class="page-body" scroll-y>
+  <!-- D6/D11 围观只读横幅 -->
+  <view wx:if="{{isSpectator}}" class="spectator-banner">
+    <text class="spectator-icon">👁</text>
+    <text class="spectator-text">围观中 · 只读视图</text>
+  </view>
+
+  <block wx:if="{{isAdmin}}">
+    <!-- 管理员：总开关 -->
+    <view class="section">
+      <view class="user-row">
+        <text class="section-title">开启积分兑换</text>
+        <switch checked="{{enabled}}" bindchange="onToggleEnabled" />
+      </view>
+      <view class="hint">开启后可用攒下的积分兑换现金、礼物、玩乐等奖励。</view>
+    </view>
+  </block>
+
+  <block wx:if="{{!enabled}}">
+    <!-- 未开启：普通用户看到提示 -->
+    <view wx:if="{{!isAdmin}}" class="section">
+      <view class="section-title">积分兑换未开启</view>
+      <view class="hint">请管理员开启后，可用攒下的积分兑换奖励。</view>
+    </view>
+  </block>
+
+  <block wx:if="{{enabled}}">
+    <!-- 余额卡 -->
+    <view class="balance-card">
+      <view class="balance-icon"><view class="icon icon-diamond"></view></view>
+      <text class="balance-label">当前积分余额</text>
+      <text class="balance-value">{{balance}}</text>
+      <view class="balance-sub">
+        <text>积分</text>
+        <text>总计 {{earned}} · 本月 {{monthly}}</text>
+      </view>
+      <view class="balance-detail">
+        <view class="detail-row" wx:if="{{earned > 0}}">
+          <text class="detail-label">总积分数</text>
+          <text class="detail-value">{{earned}} 分</text>
+        </view>
+        <view class="detail-row" wx:if="{{monthly > 0}}">
+          <text class="detail-label">本月积分数</text>
+          <text class="detail-value">{{monthly}} 分</text>
+        </view>
+        <view class="detail-row" wx:if="{{spent > 0}}">
+          <text class="detail-label">已兑换积分</text>
+          <text class="detail-value">{{spent}} 分</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">剩余可用积分</text>
+          <text class="detail-value">{{balance}} 分</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 管理员：新增奖励 -->
+    <view wx:if="{{isAdmin}}" class="section">
+      <view class="section-title">新增奖励</view>
+      <input class="text-input" placeholder="奖励名称，如 换 10 元 / 新玩具 / 去游乐场" value="{{newName}}" bindinput="onName" />
+      <view class="form-row">
+        <picker class="cat-picker" mode="selector" range="{{categories}}" range-key="label" value="{{catIndex}}" bindchange="onCat">
+          <view class="picker-value">{{categories[catIndex].icon}} {{categories[catIndex].label}}</view>
+        </picker>
+        <input class="cost-input" type="number" placeholder="积分" value="{{newCost}}" bindinput="onCost" />
+      </view>
+      <button class="primary-button" bindtap="addReward">添加奖励</button>
+    </view>
+
+    <!-- 奖励货架 -->
+    <view class="section">
+      <view class="shelf-head">
+        <view class="section-title">奖励货架</view>
+      </view>
+      <view wx:if="{{shelf.length === 0}}" class="empty">还没有奖励，{{isAdmin ? '在上面添加吧' : '等管理员添加'}}</view>
+      <block wx:for="{{shelf}}" wx:key="id">
+        <view class="reward-row {{item.affordable ? '' : 'locked'}}">
+          <view class="reward-icon">{{item.icon || '🎁'}}</view>
+          <view class="reward-body">
+            <text class="reward-name">{{item.name}}</text>
+            <text class="reward-cat">{{item.categoryLabel}} · {{item.cost}} 分</text>
+          </view>
+          <view class="reward-actions">
+            <view wx:if="{{isAdmin}}" class="reward-del" bindtap="removeReward" data-id="{{item.id}}"><view class="icon icon-times"></view></view>
+            <view class="reward-btn {{item.affordable && !isSpectator ? '' : 'disabled'}}" bindtap="onRedeem" data-id="{{item.id}}">兑换</view>
+          </view>
+        </view>
+      </block>
+      <view wx:if="{{!isAdmin && shelf.length}}" class="hint">仅管理员可执行兑换。</view>
+    </view>
+
+    <!-- 兑换历史 -->
+    <view class="section" wx:if="{{history.length}}">
+      <view class="section-title">兑换记录</view>
+      <block wx:for="{{history}}" wx:key="id">
+        <view class="hist-row">
+          <view class="hist-body">
+            <text class="hist-name">{{item.icon || '🎁'}} {{item.name}}</text>
+            <text class="hist-meta">{{item.date}} · {{item.categoryLabel}}</text>
+          </view>
+          <text class="hist-cost">-{{item.cost}}</text>
+          <text wx:if="{{isAdmin}}" class="hist-undo" catchtap="onRevoke" data-id="{{item.id}}">撤销</text>
+        </view>
+      </block>
+    </view>
+  </block>
+</scroll-view>

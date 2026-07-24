@@ -1,0 +1,76 @@
+<view class="section game-section">
+  <view class="section-title"><view class="icon icon-game title-icon"></view>三分钟小游戏</view>
+
+  <!-- 初始态 idle -->
+  <view wx:if="{{state === 'idle'}}" class="game-idle">
+    <view class="game-idle-emoji">{{currentGame.emoji || '🎮'}}</view>
+    <view class="primary-button game-btn-full" bindtap="onPlay">
+      <view class="icon icon-game btn-icon"></view>
+      <text>一起玩游戏</text>
+    </view>
+    <view wx:if="{{lastGame}}" class="game-last">上次玩过：{{lastGame.emoji}} {{lastGame.title}}</view>
+  </view>
+
+  <!-- 卡片展示态 show -->
+  <view wx:elif="{{state === 'show'}}" class="game-card">
+    <view class="game-emoji">{{currentGame.emoji}}</view>
+    <view class="game-title">{{currentGame.title}}</view>
+    <view class="game-desc">{{currentGame.description}}</view>
+    <image wx:if="{{currentGame.image}}" class="game-image" src="{{currentGame.image}}" mode="widthFix" lazy-load="true" />
+    <view wx:elif="{{wordRows.length}}" class="game-words">
+      <view wx:for="{{wordRows}}" wx:key="*this" class="game-word-row">
+        <text wx:for="{{item}}" wx:key="*this" wx:for-item="word" class="game-word-item">{{word}}</text>
+      </view>
+    </view>
+    <view class="game-actions">
+      <view class="ghost-button game-btn-half" bindtap="onReroll">
+        <view class="icon icon-refresh btn-icon"></view>
+        <text>换一个</text>
+      </view>
+      <view class="primary-button game-btn-half" bindtap="onStart">
+        <view class="icon icon-clock btn-icon"></view>
+        <text>开始游戏</text>
+      </view>
+    </view>
+    <view class="game-collapse" bindtap="onExit">收起</view>
+  </view>
+
+  <!-- 计时态 playing -->
+  <view wx:elif="{{state === 'playing'}}" class="game-card">
+    <view class="game-timer" animation="{{timerAnim}}">{{timerDisplay}}</view>
+    <view class="game-emoji">{{currentGame.emoji}}</view>
+    <view class="game-title">{{currentGame.title}}</view>
+    <view class="game-desc">{{currentGame.description}}</view>
+    <image wx:if="{{currentGame.image}}" class="game-image" src="{{currentGame.image}}" mode="widthFix" lazy-load="true" />
+    <view wx:elif="{{wordRows.length}}" class="game-words">
+      <view wx:for="{{wordRows}}" wx:key="*this" class="game-word-row">
+        <text wx:for="{{item}}" wx:key="*this" wx:for-item="word" class="game-word-item">{{word}}</text>
+      </view>
+    </view>
+    <view class="game-actions">
+      <view class="ghost-button game-btn-half" bindtap="onPause">
+        <view class="icon {{isPaused ? 'icon-play' : 'icon-pause'}} btn-icon"></view>
+        <text>{{isPaused ? '继续' : '暂停'}}</text>
+      </view>
+      <view class="danger-button game-btn-half" bindtap="onExit">
+        <view class="icon icon-times btn-icon"></view>
+        <text>退出</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 结束态 done -->
+  <view wx:else class="game-card">
+    <view class="game-done-title">⏱ 时间到！ 🎉</view>
+    <view class="game-actions">
+      <view class="ghost-button game-btn-half" bindtap="onAgain">
+        <view class="icon icon-refresh btn-icon"></view>
+        <text>再来一次</text>
+      </view>
+      <view class="primary-button game-btn-half" bindtap="onNext">
+        <view class="icon icon-game btn-icon"></view>
+        <text>换一个游戏</text>
+      </view>
+    </view>
+  </view>
+</view>

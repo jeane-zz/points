@@ -1,0 +1,443 @@
+import {
+  getCurrentUserId,
+  getUser,
+  getActiveTasks,
+  fetchRecords,
+  saveDailyRecord,
+  computeStats,
+  getWeekStart,
+  fetchWeeklyMenu,
+  getReminderSetting,
+  pickEncouragement,
+  getDateRange,
+  getStatsRangeLabels,
+  getFamilyId,
+  isConfigReady,
+  isSpectator,
+  getActiveFamilyName,
+  getInviteCode,
+  formatDate,
+  isRewardsEnabled,
+  isCheckinEnabled,
+  addBonusTask,
+  removeBonusTask,
+  addPenaltyTask,
+  removePenaltyTask,
+  PENALTY_PREFIX,
+  DailyRecord,
+  Task,
+  MealStatus,
+} from '../../utils/data'
+import { CHAT_TOPICS } from '../../utils/topics'
+import { playEncouragement, playFail, isBgmEnabled, setBgmEnabled, startBgm, stopBgm } from '../../utils/sfx'
+
+interface DisplayTask extends Task {
+  completed: boolean
+  meal?: string // 仅早/午/晚饭使用，展示当周食谱对应菜品
+  comic: number // 漫画背景主题 1-8
+}
+
+const MEAL_KEYS: Record<string, keyof MealStatus> = {
+  breakfast: 'breakfast',
+  lunch: 'lunch',
+  dinner: 'dinner',
+}
+
+// 互动话题转盘：马卡龙调色盘，循环取色保证相邻扇区不撞色
+const TOPIC_PALETTE = [
+  '#FFE7BA', '#FFD6DE', '#C8F0D6', '#D6ECFB', '#FCE4EE',
+  '#FFF1C9', '#E4FFE0', '#FCE0DA', '#D8F0C8', '#FFE0D0',
+  '#FFDCC5', '#FFE0A8', '#C8F0E0', '#EAF6FF', '#F6EEFB',
+]
+
+// 为每个项目分配稳定的漫画背景主题（同一项目始终同一配色）
+const COMIC_THEMES = 8
+function comicTheme(taskId: string): number {
+  let hash = 0
+  for (let i = 0; i < taskId.length; i += 1) {
+    hash = (hash * 31 + taskId.charCodeAt(i)) % 100000
+  }
+  return (hash % COMIC_THEMES) + 1
+}
+
+// 按当前时段生成欢迎语（早/午/晚问候）
+function buildGreeting(_name: string): string {
+  const h = new Date().getHours()
+  if (h < 6) return '夜深啦，注意休息哦'
+  if (h < 11) return '早上好呀'
+  if (h < 14) return '中午好'
+  if (h < 18) return '下午好'
+  return '晚上好'
+}
+
+Page({
+  // 页面实例字段（非渲染数据）：缓存统计区间记录与当天记录对象，
+  // 供打卡乐观更新时本地改动 + 纯函数重算统计，避免每次操作都重新请求。
+  statsRecords: [] as DailyRecord[],
+  dayRecord: null as DailyRecord | null,
+  todayMenu: {} as MealStatus,
+  // 缩略条吸顶阈值（完整统计区高度，px）；滚过它就吸顶
+  collapseThreshold: 160,
+
+  data: {
+    currentUser: { name: '', emoji: '', avatar: '' } as { name: string; emoji?: string; avatar?: string },
+    greeting: '',
+    currentDate: '',
+    startDate: '',
+    endDate: '',
+    taskList: [] as DisplayTask[],
+    bonusList: [] as DisplayTask[],
+    penaltyList: [] as DisplayTask[],
+    newBonusName: '',
+    newPenaltyName: '',
+    stats: { daily: { date: '', score: 0 }, weekly: 0, monthly: 0 },
+    statsRange: { daily: '', weekly: '', monthly: '' },
+      showWallet: false, // 是否展示积分钱包入口（管理员开启积分兑换后）
+    showCheckin: true, // 是否展示个人打卡入口（本地偏好，默认开启）
+    isSpectator: false, // 当前是否为围观只读视图（D6/D7）
+    spectatorName: '', // 围观横幅显示的家庭名
+    collapsed: false, // 是否已吸顶为缩略条（修改点 2）
+    bgmOn: false, // 背景音开关
+    // 今日目标进度（P1：进度环可视化）
+    goalCount: 0,
+    doneCount: 0,
+    ringPercent: 0,
+    // 互动话题（幸运大转盘）：扇区颜色 + 转出结果
+    slices: [] as { color: string }[],
+    showTopic: false,
+    topic: '',
+  },
+
+  onLoad() {
+    // 转盘扇区：每个话题一个颜色，数量即 CHAT_TOPICS 长度
+    this.setData({
+      slices: CHAT_TOPICS.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
+    })
+  },
+
+  async onShow() {
+    // 同步背景音开关状态；若已开启则续播（幂等，不会重头放）
+    this.setData({ bgmOn: isBgmEnabled() })
+    startBgm()
+    // D6/D7：围观只读视图标记（B4 getRole()→'spectator' 已生效）
+    const spectator = isSpectator()
+    this.setData({ isSpectator: spectator, spectatorName: getActiveFamilyName() })
+    await this.loadPageData(this.data.currentDate || formatDate(new Date()))
+    this.maybeRemind()
+  },
+
+  // E4 围观视图「申请加入」入口：复用 join 页完成昵称填写 + requestJoin + 等待审核
+  onApplyJoin() {
+    const code = getInviteCode()
+    if (!code) {
+      wx.showToast({ title: '缺少邀请码', icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: `/pages/join/join?mode=request&inviteCode=${code}` })
+  },
+
+  // 背景音开关
+  onToggleBgm() {
+    const next = !this.data.bgmOn
+    setBgmEnabled(next)
+    this.setData({ bgmOn: next })
+    if (next) {
+      startBgm()
+    } else {
+      stopBgm()
+    }
+  },
+
+  async loadPageData(currentDate: string) {
+    // 首次进入才显示「加载中」；从子页返回是静默刷新，避免每次都闪 loading。
+    // 注意：必须在 await getApp().ready 之前就 showLoading，否则 bootstrap
+    //（云端拉家庭/config，冷启动常需 2~5s）等待期间会一直白屏，等 ready
+    // 后才短暂出现 loading —— 这正是「空屏很久后才显示加载中」的根因。
+    const firstLoad = this.data.taskList.length === 0
+    if (firstLoad) wx.showLoading({ title: '加载中' })
+    // 等待 app bootstrap 完成家庭/config 解析，避免读到空数据
+    await getApp<IAppOption>().ready
+    if (!getFamilyId() || !isConfigReady()) return
+    const userId = getCurrentUserId()
+    const currentUser = getUser(userId) || { name: '', emoji: '' }
+    const { start, end } = getDateRange()
+    const weekStart = getWeekStart(currentDate)
+    try {
+      const today = new Date()
+      const todayKey = formatDate(today)
+      const monthStart = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-01`
+      const weekStartToday = getWeekStart(today)
+      // 统计区间起点取「本月1号 / 本周周一 / 当前选中日」三者最早，
+      // 这样一次 fetchRecords 既覆盖统计窗口、又包含当天记录，省掉单独查当天。
+      let fetchStart = weekStartToday < monthStart ? weekStartToday : monthStart
+      if (currentDate < fetchStart) fetchStart = currentDate
+
+      // 记录与食谱两个云调用并行，4 次串行 → 1 次往返
+      const [statsRecords, weeklyMenu] = await Promise.all([
+        fetchRecords(userId, fetchStart, todayKey),
+        fetchWeeklyMenu(userId, weekStart),
+      ])
+      this.statsRecords = statsRecords
+
+      // 从已拉到的记录里取当天记录；没有则建一条空记录并纳入统计数组
+      let dayRecord = statsRecords.find((r) => r.userId === userId && r.date === currentDate) || null
+      if (!dayRecord) {
+        dayRecord = { userId, date: currentDate, completedTaskIds: [], mealStatus: {} }
+        statsRecords.push(dayRecord)
+      }
+      this.dayRecord = dayRecord
+
+      const todayMenu: MealStatus = (weeklyMenu && weeklyMenu.days || {})[currentDate] || {}
+      this.todayMenu = todayMenu
+
+      this.setData({
+        currentUser,
+        greeting: buildGreeting(currentUser.name),
+        currentDate,
+        startDate: start,
+        endDate: end,
+        stats: computeStats(statsRecords, userId, todayKey),
+        statsRange: getStatsRangeLabels(),
+      })
+      this.renderTasks()
+    } finally {
+      if (firstLoad) wx.hideLoading()
+    }
+  },
+
+  // 依据当前 dayRecord + 当天食谱，重建打卡/加分列表（纯本地，无网络）
+  renderTasks() {
+    const userId = getCurrentUserId()
+    const currentDate = this.data.currentDate
+    const record = this.dayRecord || { userId, date: currentDate, completedTaskIds: [], mealStatus: {} }
+    const todayMenu = this.todayMenu
+    const taskList: DisplayTask[] = []
+    const bonusList: DisplayTask[] = []
+    const penaltyList: DisplayTask[] = []
+    getActiveTasks(userId, currentDate).forEach((task) => {
+      const display: DisplayTask = {
+        ...task,
+        completed: record.completedTaskIds.indexOf(task.id) !== -1,
+        comic: comicTheme(task.id),
+      }
+      const mealKey = MEAL_KEYS[task.id]
+      if (mealKey) {
+        display.meal = todayMenu[mealKey] || '未识别食谱'
+      }
+      if (task.type === 'bonus') {
+        bonusList.push(display)
+      } else if (task.type === 'penalty') {
+        penaltyList.push(display)
+      } else {
+        taskList.push(display)
+      }
+    })
+    const allItems = [...taskList, ...bonusList, ...penaltyList]
+    const goalCount = allItems.length
+    const doneCount = allItems.filter((t) => t.completed).length
+    const ringPercent = goalCount ? Math.round((doneCount / goalCount) * 100) : 0
+    this.setData({
+      taskList,
+      bonusList,
+      penaltyList,
+      showWallet: isRewardsEnabled(),
+      showCheckin: isCheckinEnabled(),
+      goalCount,
+      doneCount,
+      ringPercent,
+    })
+  },
+
+  onDateChange(event: any) {
+    this.loadPageData(event.detail.value)
+  },
+
+  // 首次渲染后测量完整统计区高度，作为吸顶阈值
+  onReady() {
+    this.measureHero()
+  },
+
+  measureHero() {
+    wx.createSelectorQuery()
+      .in(this)
+      .select('.home-hero')
+      .boundingClientRect((rect) => {
+        if (rect && rect.height) {
+          // 统计区大部分滚出后再吸顶，减一点余量更跟手
+          this.collapseThreshold = Math.max(60, rect.height - 40)
+        }
+      })
+      .exec()
+  },
+
+  // 列表滚动：滚过完整统计区高度就把缩略条吸顶
+  onScroll(event: any) {
+    if (!this.collapseThreshold) this.measureHero()
+    const collapsed = event.detail.scrollTop >= this.collapseThreshold
+    if (collapsed !== this.data.collapsed) {
+      this.setData({ collapsed })
+    }
+  },
+
+  // 打卡：乐观更新——立即本地翻转 + 重算统计，保存在后台异步进行，失败回滚
+  toggleTask(event: any) {
+    // D7 围观只读：禁止修改任何家庭数据
+    if (isSpectator()) return
+    const record = this.dayRecord
+    if (!record) return
+    const taskId = event.currentTarget.dataset.taskid
+    const userId = getCurrentUserId()
+    const todayKey = formatDate(new Date())
+
+    const index = record.completedTaskIds.indexOf(taskId)
+    const wasCompleted = index >= 0
+    if (wasCompleted) {
+      record.completedTaskIds.splice(index, 1)
+    } else {
+      record.completedTaskIds.push(taskId)
+    }
+
+    // 立即反映到 UI（record 是 statsRecords 里的同一对象引用，统计随之更新）
+    this.renderTasks()
+    this.setData({ stats: computeStats(this.statsRecords, userId, todayKey) })
+    // 本次操作对得分的影响：勾选加分/固定项 +1、勾选减分项 -1，取消则相反
+    const isPenalty = taskId.indexOf(PENALTY_PREFIX) === 0
+    const delta = (wasCompleted ? -1 : 1) * (isPenalty ? -1 : 1)
+    if (delta > 0) {
+      // 加分：显示鼓励语 toast + 播放对应童声 + 轻震动
+      const enc = pickEncouragement()
+      wx.showToast({ title: enc.text, icon: 'none', duration: 1500 })
+      playEncouragement(enc.index)
+      wx.vibrateShort({ type: 'light' })
+    } else {
+      // 扣分：失败音
+      playFail()
+    }
+
+    // 后台保存；失败则回滚本地状态并提示
+    saveDailyRecord({
+      userId: record.userId,
+      date: record.date,
+      completedTaskIds: record.completedTaskIds.slice(),
+      mealStatus: record.mealStatus,
+    }).catch(() => {
+      const i = record.completedTaskIds.indexOf(taskId)
+      if (wasCompleted) {
+        if (i < 0) record.completedTaskIds.push(taskId)
+      } else if (i >= 0) {
+        record.completedTaskIds.splice(i, 1)
+      }
+      this.renderTasks()
+      this.setData({ stats: computeStats(this.statsRecords, userId, todayKey) })
+      wx.showToast({ title: '保存失败，请重试', icon: 'none' })
+    })
+  },
+
+  // 加分项：可编辑模式，支持随时增删
+  onBonusInput(event: any) {
+    this.setData({ newBonusName: event.detail.value })
+  },
+
+  addBonus() {
+    const name = this.data.newBonusName.trim()
+    if (!name) {
+      wx.showToast({ title: '请输入加分项名称', icon: 'none' })
+      return
+    }
+    addBonusTask(getCurrentUserId(), name)
+    this.setData({ newBonusName: '' })
+    this.renderTasks() // 加分项属内存 config，改完直接重渲染，无需重拉记录
+  },
+
+  removeBonus(event: any) {
+    const taskId = event.currentTarget.dataset.taskid
+    wx.showModal({
+      title: '删除加分项',
+      content: '确定要删除该加分项吗？',
+      success: (res) => {
+        if (res.confirm) {
+          removeBonusTask(getCurrentUserId(), taskId)
+          this.renderTasks()
+        }
+      },
+    })
+  },
+
+  // 减分项：与加分项对称，完成即扣 1 分
+  onPenaltyInput(event: any) {
+    this.setData({ newPenaltyName: event.detail.value })
+  },
+
+  addPenalty() {
+    const name = this.data.newPenaltyName.trim()
+    if (!name) {
+      wx.showToast({ title: '请输入减分项名称', icon: 'none' })
+      return
+    }
+    addPenaltyTask(getCurrentUserId(), name)
+    this.setData({ newPenaltyName: '' })
+    this.renderTasks()
+  },
+
+  removePenalty(event: any) {
+    const taskId = event.currentTarget.dataset.taskid
+    wx.showModal({
+      title: '删除减分项',
+      content: '确定要删除该减分项吗？',
+      success: (res) => {
+        if (res.confirm) {
+          removePenaltyTask(getCurrentUserId(), taskId)
+          this.renderTasks()
+        }
+      },
+    })
+  },
+
+  navigate(event: any) {
+    const page = event.currentTarget.dataset.page
+    wx.navigateTo({ url: `/pages/${page}/${page}` })
+  },
+
+  onGoCheckin() {
+    wx.navigateTo({ url: '/pages/checkin/checkin' })
+  },
+
+  // 幸运大转盘转出结果：展示对应话题
+  onTopicResult(event: any) {
+    const index = (event.detail.index as number) || 0
+    this.setData({ showTopic: true, topic: CHAT_TOPICS[index] || '' })
+  },
+
+  // 再次转动：先收起上次结果，转盘中心按钮会触发新一轮旋转
+  onSpinAgain() {
+    this.setData({ showTopic: false })
+  },
+
+  // 积分提醒（需求 5，每晚 8:30）。小程序无法在关闭后本地定时弹通知，
+  // 此处作为占位：打开小程序时若已过提醒时间且当天还没记录积分，则弹窗提醒。
+  // TODO: 接入 wx.requestSubscribeMessage + 服务端定时推送可实现真正的离线提醒。
+  async maybeRemind() {
+    await getApp<IAppOption>().ready
+    if (!getFamilyId() || !isConfigReady()) return
+    const reminder = getReminderSetting()
+    if (!reminder.enabled) return
+    const today = formatDate(new Date())
+    if (this.data.currentDate !== today) return
+
+    const now = new Date()
+    const [h, m] = reminder.time.split(':').map((v) => parseInt(v, 10))
+    const past = now.getHours() > h || (now.getHours() === h && now.getMinutes() >= m)
+    if (!past) return
+
+    // 复用 loadPageData 已加载的当天记录，避免再发一次云请求
+    const record = this.dayRecord
+    if (record && record.date === today && record.completedTaskIds.length > 0) return
+
+    wx.showModal({
+      title: '积分提醒',
+      content: `已经${reminder.time}啦，今天还没有记录积分哦，快来打卡吧！`,
+      showCancel: false,
+      confirmText: '去打卡',
+    })
+  },
+})

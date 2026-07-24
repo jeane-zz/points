@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# test coverage
+coverage/
+
+# wechat devtools build output
+miniprogram/miniprogram_npm/
+
+# OS / editor noise
+.DS_Store
+*.log
+Thumbs.db
+
+# local env / secrets (keep templates, ignore real values)
+.env
+.env.local
