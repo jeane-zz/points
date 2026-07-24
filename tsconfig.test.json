@@ -7,18 +7,20 @@
     "skipLibCheck": true,
     "moduleResolution": "node",
     "resolveJsonModule": true,
-    "declaration": false,
+    "allowJs": true,
+    "experimentalDecorators": true,
     "lib": ["ES2020"],
     "typeRoots": [
       "./node_modules/@types",
       "./typings"
     ],
-    "types": ["jest", "node"]
+    "types": ["jest", "node", "miniprogram-api-typings"]
   },
   "include": [
     "miniprogram/**/*.test.ts",
     "miniprogram/**/*.spec.ts",
-    "miniprogram/utils/**/*.ts"
+    "miniprogram/utils/**/*.ts",
+    "typings/**/*.d.ts"
   ],
   "exclude": [
     "node_modules"

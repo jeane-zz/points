@@ -10,5 +10,6 @@ module.exports = {
       tsconfig: 'tsconfig.test.json',
     }],
   },
+  setupFiles: ['<rootDir>/miniprogram/jest.setup.js'],
   clearMocks: true,
 }
