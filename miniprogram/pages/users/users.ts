@@ -42,6 +42,7 @@ import {
 } from '../../utils/data'
 import { isSoundEnabled, setSoundEnabled } from '../../utils/sfx'
 import { isCheckinEnabled, setCheckinEnabled } from '../../utils/data'
+import { reportError } from '../../utils/error'
 
 // 把云端时间（Date / 字符串 / { $date }）格式化为可读文本
 function fmtTime(v: any): string {
@@ -163,7 +164,10 @@ Page({
             })),
           }),
         )
-        .catch(() => this.setData({ pendingMembers: [] }))
+        .catch((e) => {
+          reportError(e)
+          this.setData({ pendingMembers: [] })
+        })
     } else {
       this.setData({ pendingMembers: [] })
     }
@@ -179,7 +183,10 @@ Page({
             })),
           }),
         )
-        .catch(() => this.setData({ spectators: [] }))
+        .catch((e) => {
+          reportError(e)
+          this.setData({ spectators: [] })
+        })
     } else {
       this.setData({ spectators: [] })
     }
@@ -198,7 +205,7 @@ Page({
       const members = list.map((m) => ({ ...m, displayName: this.displayNameOf(m) }))
       this.setData({ members, isAdmin: getRole() === 'admin' })
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '加载成员失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -337,7 +344,7 @@ Page({
       wx.showToast({ title: '已通过', icon: 'success' })
       this.loadUsers()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '操作失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -349,7 +356,7 @@ Page({
       wx.showToast({ title: '已拒绝', icon: 'none' })
       this.loadUsers()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '操作失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -371,7 +378,7 @@ Page({
       wx.showToast({ title: '已保存', icon: 'success' })
       await this.refreshMembers()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -397,7 +404,7 @@ Page({
           await this.refreshMembers()
         } catch (err) {
           wx.hideLoading()
-          wx.showToast({ title: (err as Error).message || '移除失败', icon: 'none' })
+          reportError(err)
         }
       },
     })
@@ -424,7 +431,7 @@ Page({
           await this.refreshMembers()
         } catch (err) {
           wx.hideLoading()
-          wx.showToast({ title: (err as Error).message || '转让失败', icon: 'none' })
+          reportError(err)
         }
       },
     })
@@ -472,9 +479,9 @@ Page({
             resetFamilyState()
             wx.reLaunch({ url: '/pages/family/family' })
           })
-          .catch((e: Error) => {
+          .catch((e) => {
             wx.hideLoading()
-            wx.showToast({ title: e.message || '退出失败', icon: 'none' })
+            reportError(e)
           })
       },
     })
@@ -512,9 +519,9 @@ Page({
             wx.hideLoading()
             wx.reLaunch({ url: '/pages/family/family' })
           }
-        } catch (e: any) {
+        } catch (e) {
           wx.hideLoading()
-          wx.showToast({ title: (e && e.message) || '退出失败', icon: 'none' })
+          reportError(e)
         }
       },
     })
@@ -539,9 +546,9 @@ Page({
           this.setData({
             spectators: list.map((s: any) => ({ openid: s.openid, timeText: fmtTime(s.since) })),
           })
-        } catch (err: any) {
+        } catch (err) {
           wx.hideLoading()
-          wx.showToast({ title: (err && err.message) || '移除失败', icon: 'none' })
+          reportError(err)
         }
       },
     })

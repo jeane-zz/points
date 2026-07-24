@@ -1,4 +1,5 @@
 import { getCurrentUserId, fetchDailyRecord, saveDailyRecord, formatDate, getActiveTasks, getDateRange, getFamilyId, isConfigReady, isSpectator, DailyRecord, Task } from '../../utils/data'
+import { reportError } from '../../utils/error'
 
 interface HistoryTask extends Task {
   completed: boolean
@@ -100,7 +101,7 @@ Page({
       date: record.date,
       completedTaskIds: record.completedTaskIds.slice(),
       mealStatus: record.mealStatus,
-    }).catch(() => {
+    }).catch((e) => {
       const i = record.completedTaskIds.indexOf(taskId)
       if (wasCompleted) {
         if (i < 0) record.completedTaskIds.push(taskId)
@@ -108,7 +109,7 @@ Page({
         record.completedTaskIds.splice(i, 1)
       }
       this.renderTasks()
-      wx.showToast({ title: '保存失败，请重试', icon: 'none' })
+      reportError(e)
     })
   },
 })

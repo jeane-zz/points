@@ -17,6 +17,7 @@ import {
   MAX_MULTI_COUNT,
   PRESET_CATEGORIES,
 } from '../../utils/checkin'
+import { reportError } from '../../utils/error'
 
 type TabKey = 'today' | 'month'
 
@@ -90,7 +91,7 @@ Page({
       this.mergeRecordsAndProjects()
       await this.loadTabData()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '加载失败', icon: 'none' })
+      reportError(e)
     } finally {
       this.setData({ loading: false })
     }
@@ -189,7 +190,7 @@ Page({
         wx.vibrateShort({ type: 'light' })
       }
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '操作失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -209,7 +210,7 @@ Page({
       this.setData({ records: updatedRecords })
       this.mergeRecordsAndProjects()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '操作失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -263,7 +264,7 @@ Page({
         detailItems,
       })
     } catch (e) {
-      wx.showToast({ title: '加载详情失败', icon: 'none' })
+      reportError(e)
     }
   },
 

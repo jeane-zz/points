@@ -1,5 +1,6 @@
 import { initStorage, loadFamily, loadConfig, getMyJoinRequest } from './utils/data'
 import { initSfx, pauseBgm, resumeBgm } from './utils/sfx'
+import { reportError } from './utils/error'
 
 // 云开发环境 ID（OCR / db 等云函数依赖）
 export const CLOUD_ENV = 'cloud1-d1gqdf46jde894b38'
@@ -33,6 +34,10 @@ App<IAppOption>({
       this._resolveReady = resolve
     })
     this.setupUpdateManager()
+    // 全局兜底：未捕获的 Promise rejection 统一收敛到 reportError，杜绝静默失败
+    if (wx.onUnhandledRejection) {
+      wx.onUnhandledRejection((res) => reportError(res.reason))
+    }
     this.bootstrap()
   },
 
@@ -75,6 +80,11 @@ App<IAppOption>({
 
   markReady() {
     this._resolveReady()
+  },
+
+  // 全局同步异常记录（原始信息），便于 DevTools 排查
+  onError(msg: string) {
+    console.error('[global-error]', msg)
   },
 
   async bootstrap() {

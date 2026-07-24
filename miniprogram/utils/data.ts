@@ -1,4 +1,5 @@
 import { callDb } from './cloud'
+import { reportError } from './error'
 
 export type TaskType = 'fixed' | 'custom' | 'bonus' | 'penalty'
 
@@ -555,10 +556,8 @@ export function isConfigReady(): boolean {
 // 内存改动后异步落云端；调用方无需 await（失败仅告警）
 function pushConfig(patch: Partial<ConfigShape>) {
   const target = getActiveFamilyId()
-  callDb('saveConfig', target ? { patch, familyId: target } : { patch }).catch((e) => {
-    wx.showToast({ title: '同步失败', icon: 'none' })
-    console.error('saveConfig failed', e)
-  })
+  // 失败用 reportError 展示服务端真实原因（BIZ 文案）+ 统一记录，不再吞成固定"同步失败"
+  callDb('saveConfig', target ? { patch, familyId: target } : { patch }).catch(reportError)
 }
 
 function formatDateKey(date: string | Date): string {

@@ -4,6 +4,7 @@ import {
   loadFamily,
   loadConfig,
 } from '../../utils/data'
+import { reportError } from '../../utils/error'
 
 // 把云端时间（可能是 Date / 字符串 / { $date }）格式化为可读文本
 function fmtTime(v: any): string {
@@ -71,7 +72,7 @@ Page({
         mode: this.data.submitted ? 'rejected' : this.data.inviteCode ? 'request' : 'none',
       })
     } catch (e) {
-      wx.showToast({ title: '加载失败，请重试', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -92,7 +93,7 @@ Page({
       this.setData({ submitted: true })
       await this.refresh()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '提交失败', icon: 'none' })
+      reportError(e)
     } finally {
       this.setData({ requesting: false })
     }

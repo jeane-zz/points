@@ -12,6 +12,7 @@ import {
   MAX_CUSTOM_CATEGORIES,
   MAX_CUSTOM_PROJECTS,
 } from '../../utils/checkin'
+import { reportError } from '../../utils/error'
 
 Page({
   data: {
@@ -58,7 +59,7 @@ Page({
         hasCustomProjects,
       })
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '加载失败', icon: 'none' })
+      reportError(e)
     } finally {
       this.setData({ loading: false })
     }
@@ -123,7 +124,7 @@ Page({
       this.setData({ showCategoryModal: false })
       await this.loadData()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -143,7 +144,7 @@ Page({
             await deleteCategory(category._id)
             await this.loadData()
           } catch (e) {
-            wx.showToast({ title: (e as Error).message || '删除失败', icon: 'none' })
+            reportError(e)
           }
         }
       },
@@ -228,7 +229,7 @@ Page({
       this.setData({ showProjectModal: false })
       await this.loadData()
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -248,7 +249,7 @@ Page({
             await deleteProject(project._id)
             await this.loadData()
           } catch (e) {
-            wx.showToast({ title: (e as Error).message || '删除失败', icon: 'none' })
+            reportError(e)
           }
         }
       },
@@ -267,7 +268,7 @@ Page({
       })
       await this.loadData()
     } catch (e) {
-      wx.showToast({ title: '保存失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -289,7 +290,7 @@ Page({
       await saveProjectOrder(projects.map((p) => p._id))
       this.setData({ projects })
     } catch (e) {
-      wx.showToast({ title: '排序失败', icon: 'none' })
+      reportError(e)
     }
   },
 

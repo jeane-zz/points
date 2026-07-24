@@ -23,6 +23,7 @@ import {
   Redemption,
 } from '../../utils/data'
 import { playEncouragement } from '../../utils/sfx'
+import { reportError } from '../../utils/error'
 
 interface ShelfReward extends Reward {
   categoryLabel: string
@@ -111,10 +112,9 @@ Page({
         history: historyArr.map((r) => ({ ...r, categoryLabel: CATEGORY_LABEL[r.category] || '' })),
       })
       this.buildShelf(wallet.balance)
-    } catch (e: any) {
-      console.error('wallet load error', e)
+    } catch (e) {
       // 接口失败时保留已有余额，避免把真实错误掩盖成 0
-      wx.showToast({ title: '余额加载失败', icon: 'none' })
+      reportError(e)
       this.buildShelf(this.data.balance)
     } finally {
       if (!silent) wx.hideLoading()
@@ -228,9 +228,9 @@ Page({
       playEncouragement(0)
       wx.vibrateShort({ type: 'light' })
       this.load(true) // 静默刷新兑换历史
-    } catch (e: any) {
+    } catch (e) {
       wx.hideLoading()
-      wx.showToast({ title: (e && e.message) || '兑换失败', icon: 'none' })
+      reportError(e)
     }
   },
 
@@ -253,9 +253,9 @@ Page({
       this.applyWallet(wallet)
       wx.hideLoading()
       this.load(true)
-    } catch (e: any) {
+    } catch (e) {
       wx.hideLoading()
-      wx.showToast({ title: (e && e.message) || '撤销失败', icon: 'none' })
+      reportError(e)
     }
   },
 })

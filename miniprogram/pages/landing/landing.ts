@@ -10,6 +10,7 @@ import {
   createFamily,
   loadConfig,
 } from '../../utils/data'
+import { reportError } from '../../utils/error'
 
 // 分享落地页（share-spectate 阶段 C）：好友点开分享卡片后进入。
 // 三按钮：加入家庭 / 新建家庭 / 围观家庭（C6）。
@@ -41,6 +42,7 @@ Page({
     } catch (e) {
       // 邀请码无效或云函数未部署：展示三按钮并提示
       this.setData({ resolving: false, error: (e as Error).message || '邀请码无效' })
+      reportError(e)
     }
   },
 
@@ -66,7 +68,7 @@ Page({
         await enterSpectatorView(familyId) // C5 已围观 → 只读视图
         wx.reLaunch({ url: '/pages/index/index' })
       } catch (e) {
-        wx.showToast({ title: (e as Error).message, icon: 'none' })
+        reportError(e)
       }
       return
     }
@@ -94,7 +96,7 @@ Page({
         getApp<IAppOption>().markReady()
         wx.reLaunch({ url: '/pages/index/index' })
       } catch (e) {
-        wx.showToast({ title: (e as Error).message || '创建失败', icon: 'none' })
+        reportError(e)
       } finally {
         this.setData({ creating: false })
       }
@@ -113,9 +115,9 @@ Page({
               wx.hideLoading()
               doCreate()
             })
-            .catch((err: Error) => {
+            .catch((err) => {
               wx.hideLoading()
-              wx.showToast({ title: err.message || '退出失败', icon: 'none' })
+              reportError(err)
             })
         },
       })
@@ -134,10 +136,10 @@ Page({
         await enterSpectatorView(this.data.familyId) // 进入只读视图
         wx.reLaunch({ url: '/pages/index/index' })
       } catch (e) {
-        wx.showToast({ title: (e as Error).message, icon: 'none' })
+        reportError(e)
       }
     } catch (e) {
-      wx.showToast({ title: (e as Error).message || '围观失败', icon: 'none' })
+      reportError(e)
     } finally {
       this.setData({ spectating: false })
     }

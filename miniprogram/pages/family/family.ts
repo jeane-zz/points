@@ -1,4 +1,5 @@
 import { createFamily, loadConfig, migrateLocalToCloud, requestJoin, getHomeState, getSpectating } from '../../utils/data'
+import { reportError } from '../../utils/error'
 
 Page({
   data: {
@@ -45,12 +46,12 @@ Page({
       try {
         await migrateLocalToCloud()
       } catch (e) {
-        console.error('migrate failed', e)
+        reportError(e)
       }
       wx.hideLoading()
       this.setData({ inviteCode: res.inviteCode })
     } catch (e) {
-      wx.showToast({ title: (e as Error).message, icon: 'none' })
+      reportError(e)
     } finally {
       this.setData({ creating: false })
     }
@@ -73,7 +74,7 @@ Page({
       // 提交成功 → 进入「等待审核」页，不再直接入会
       wx.reLaunch({ url: `/pages/join/join?mode=pending` })
     } catch (e) {
-      wx.showToast({ title: (e as Error).message, icon: 'none' })
+      reportError(e)
     } finally {
       this.setData({ joining: false })
     }

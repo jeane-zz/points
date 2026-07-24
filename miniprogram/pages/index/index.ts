@@ -30,6 +30,7 @@ import {
 } from '../../utils/data'
 import { CHAT_TOPICS } from '../../utils/topics'
 import { playEncouragement, playFail, isBgmEnabled, setBgmEnabled, startBgm, stopBgm } from '../../utils/sfx'
+import { reportError } from '../../utils/error'
 
 interface DisplayTask extends Task {
   completed: boolean
@@ -320,7 +321,7 @@ Page({
       date: record.date,
       completedTaskIds: record.completedTaskIds.slice(),
       mealStatus: record.mealStatus,
-    }).catch(() => {
+    }).catch((e) => {
       const i = record.completedTaskIds.indexOf(taskId)
       if (wasCompleted) {
         if (i < 0) record.completedTaskIds.push(taskId)
@@ -329,7 +330,7 @@ Page({
       }
       this.renderTasks()
       this.setData({ stats: computeStats(this.statsRecords, userId, todayKey) })
-      wx.showToast({ title: '保存失败，请重试', icon: 'none' })
+      reportError(e)
     })
   },
 

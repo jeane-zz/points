@@ -10,6 +10,7 @@ import {
   parseWeeklyMenuText,
 } from '../../utils/data'
 import { recognizeImage } from '../../utils/ocr'
+import { reportError } from '../../utils/error'
 
 const DAY_LABELS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日']
 
@@ -82,9 +83,8 @@ Page({
       this.setData({ recognizedText: text })
       this.refreshPreview(text)
       wx.showToast({ title: '识别完成，请核对', icon: 'none' })
-    } catch (err: any) {
-      const msg = (err && err.message) || '识别失败，请手动录入'
-      wx.showToast({ title: msg, icon: 'none', duration: 2500 })
+    } catch (err) {
+      reportError(err)
     } finally {
       wx.hideLoading()
       this.setData({ recognizing: false })
@@ -127,14 +127,9 @@ Page({
             this.setData({ recognizedText: fullText })
             this.refreshPreview(fullText)
             wx.showToast({ title: '识别完成，请核对', icon: 'none' })
-          }).catch((err: any) => {
+          }).catch((err: unknown) => {
             wx.hideLoading()
-            console.error('OCR调用失败：', err)
-            wx.showModal({
-              title: '识别失败',
-              content: err.errMsg || '次数不足/未绑定小程序',
-              showCancel: false
-            })
+            reportError(err)
           })
         },
         fail: () => {
@@ -217,7 +212,7 @@ Page({
       })
       wx.showToast({ title: '已保存周食谱', icon: 'success' })
     } catch (e) {
-      wx.showToast({ title: '保存失败，请重试', icon: 'none' })
+      reportError(e)
     } finally {
       wx.hideLoading()
     }
