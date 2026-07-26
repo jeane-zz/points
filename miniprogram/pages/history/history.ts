@@ -1,4 +1,4 @@
-import { getCurrentUserId, fetchDailyRecord, saveDailyRecord, formatDate, getActiveTasks, getDateRange, getFamilyId, isConfigReady, isSpectator, DailyRecord, Task } from '../../utils/data'
+import { getCurrentUserId, fetchDailyRecord, saveDailyRecord, formatDate, getActiveTasks, getDateRange, getFamilyId, isConfigReady, isSpectator, resolveTaskById, DailyRecord, Task } from '../../utils/data'
 import { reportError } from '../../utils/error'
 
 interface HistoryTask extends Task {
@@ -53,11 +53,19 @@ Page({
     const userId = getCurrentUserId()
     const record = this.dayRecord
     const completed = new Set(record ? record.completedTaskIds : [])
-    const taskList: HistoryTask[] = getActiveTasks(userId, this.data.currentDate).map((task) => ({
+    const activeList: HistoryTask[] = getActiveTasks(userId, this.data.currentDate).map((task) => ({
       ...task,
       completed: completed.has(task.id),
     }))
-    this.setData({ taskList })
+    // 已删除/已停用的项目若当天曾完成，仍按 id 还原名称展示，确保历史记录不丢
+    const activeIds = new Set(activeList.map((t) => t.id))
+    const extra: HistoryTask[] = []
+    completed.forEach((id) => {
+      if (activeIds.has(id)) return
+      const t = resolveTaskById(userId, id)
+      if (t) extra.push({ ...t, completed: true })
+    })
+    this.setData({ taskList: [...activeList, ...extra] })
   },
 
   onDateChange(event: any) {
@@ -84,9 +92,14 @@ Page({
   toggleTask(event: any) {
     // D10 围观只读：禁止修改历史打卡
     if (isSpectator()) return
+    const viewDate = this.data.currentDate
     const record = this.dayRecord
-    if (!record) return
+    // 视图日期与缓存记录日期不一致（日期切换异步期间）时放弃，避免把勾选写到错误的日期
+    if (!record || record.date !== viewDate) return
     const taskId = event.currentTarget.dataset.taskid
+    // 已删除项目：历史记录只读，不允许改动其完成态
+    const task = this.data.taskList.find((t) => t.id === taskId)
+    if (task && task.deleted) return
     const index = record.completedTaskIds.indexOf(taskId)
     const wasCompleted = index >= 0
     if (wasCompleted) {
@@ -98,7 +111,7 @@ Page({
 
     saveDailyRecord({
       userId: record.userId,
-      date: record.date,
+      date: viewDate,
       completedTaskIds: record.completedTaskIds.slice(),
       mealStatus: record.mealStatus,
     }).catch((e) => {

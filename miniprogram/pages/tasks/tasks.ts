@@ -2,7 +2,8 @@ import {
   getCurrentUserId,
   getTasks,
   getCustomTasks,
-  saveCustomTasks,
+  addCustomTask,
+  removeCustomTask,
   setFixedTaskEnabled,
   getFixedTaskOrder,
   setFixedTaskOrder,
@@ -178,13 +179,7 @@ Page({
       wx.showToast({ title: `最多只能添加${MAX_CUSTOM_TASKS}个自定义项目`, icon: 'none' })
       return
     }
-    const task: Task = {
-      id: `custom_${Date.now()}`,
-      name: newTaskName.trim(),
-      type: 'custom',
-      enabled: true,
-    }
-    saveCustomTasks(userId, [...customTasks, task])
+    addCustomTask(userId, newTaskName.trim())
     this.setData({ newTaskName: '' })
     this.loadTasks()
   },
@@ -194,8 +189,7 @@ Page({
     if (this.data.isSpectator) return
     const taskId = event.currentTarget.dataset.taskid
     const userId = getCurrentUserId()
-    const tasks = getCustomTasks(userId).filter((task) => task.id !== taskId)
-    saveCustomTasks(userId, tasks)
+    removeCustomTask(userId, taskId)
     this.loadTasks()
   },
 })

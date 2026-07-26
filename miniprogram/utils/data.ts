@@ -9,6 +9,8 @@ export interface Task {
   type: TaskType
   enabled: boolean
   icon?: string
+  // 软删除标记：删除加分/减分项后保留配置对象，便于历史记录按 id 还原名称
+  deleted?: boolean
 }
 
 export interface MealStatus {
@@ -618,18 +620,32 @@ export function getUser(userId: string) {
   return getUsers().find((item) => item.id === userId)
 }
 
-export function getCustomTasks(userId: string) {
-  return cfg().customTasks[userId] || []
+// 自定义项：可自由增删（无默认种子）。返回全量数组（含已软删除），供读-改-写使用，
+// 避免 saveCustomTasks 整体覆盖时把已删除项冲掉。
+function ensureCustomTasks(userId: string): Task[] {
+  const map = cfg().customTasks
+  if (!(userId in map)) map[userId] = []
+  return map[userId]
+}
+
+// 返回未删除的自定义项（打卡/设置列表用）
+export function getCustomTasks(userId: string): Task[] {
+  return ensureCustomTasks(userId).filter((t) => !t.deleted)
 }
 
 // 加分项：可自由增删编辑（首次使用注入默认种子）。
 // 纯读——只在内存补种子，不触发云写；真正持久化留到用户编辑（addBonusTask 等）时。
-export function getBonusTasks(userId: string): Task[] {
+function ensureBonusTasks(userId: string): Task[] {
   const map = cfg().bonusTasks
   if (!(userId in map)) {
     map[userId] = DEFAULT_BONUS_TASKS.map((t) => ({ ...t }))
   }
   return map[userId]
+}
+
+// 返回未删除的加分项（打卡/设置列表用）
+export function getBonusTasks(userId: string): Task[] {
+  return ensureBonusTasks(userId).filter((t) => !t.deleted)
 }
 
 // 管理员可停用固定项目；停用后不计分也不在打卡列表显示（需求 7.1）
@@ -697,29 +713,53 @@ export function saveCustomTasks(userId: string, tasks: Task[]) {
   pushConfig({ customTasks: cfg().customTasks })
 }
 
+export function addCustomTask(userId: string, name: string) {
+  const tasks = ensureCustomTasks(userId)
+  const id = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  tasks.push({ id, name, type: 'custom', enabled: true })
+  saveCustomTasks(userId, tasks)
+}
+
+// 软删除：标记 deleted 而非移除，历史记录仍可按 id 还原该项目的名称/图标
+export function removeCustomTask(userId: string, taskId: string) {
+  const tasks = ensureCustomTasks(userId)
+  const t = tasks.find((x) => x.id === taskId)
+  if (t) t.deleted = true
+  saveCustomTasks(userId, tasks)
+}
+
 export function saveBonusTasks(userId: string, tasks: Task[]) {
   cfg().bonusTasks[userId] = tasks
   pushConfig({ bonusTasks: cfg().bonusTasks })
 }
 
 export function addBonusTask(userId: string, name: string, icon = '⭐') {
-  const tasks = getBonusTasks(userId)
-  tasks.push({ id: `bonus_${Date.now()}`, name, type: 'bonus', enabled: true, icon })
+  const tasks = ensureBonusTasks(userId)
+  const id = `bonus_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  tasks.push({ id, name, type: 'bonus', enabled: true, icon })
   saveBonusTasks(userId, tasks)
 }
 
+// 软删除：标记 deleted 而非移除，历史记录仍可按 id 还原该项目的名称/图标
 export function removeBonusTask(userId: string, taskId: string) {
-  const tasks = getBonusTasks(userId).filter((t) => t.id !== taskId)
+  const tasks = ensureBonusTasks(userId)
+  const t = tasks.find((x) => x.id === taskId)
+  if (t) t.deleted = true
   saveBonusTasks(userId, tasks)
 }
 
 // 减分项：完成即扣 1 分，增删同加分项（纯读补种子，落云推迟到编辑）
-export function getPenaltyTasks(userId: string): Task[] {
+function ensurePenaltyTasks(userId: string): Task[] {
   const map = cfg().penaltyTasks
   if (!(userId in map)) {
     map[userId] = DEFAULT_PENALTY_TASKS.map((t) => ({ ...t }))
   }
   return map[userId]
+}
+
+// 返回未删除的减分项（打卡/设置列表用）
+export function getPenaltyTasks(userId: string): Task[] {
+  return ensurePenaltyTasks(userId).filter((t) => !t.deleted)
 }
 
 export function savePenaltyTasks(userId: string, tasks: Task[]) {
@@ -728,14 +768,32 @@ export function savePenaltyTasks(userId: string, tasks: Task[]) {
 }
 
 export function addPenaltyTask(userId: string, name: string, icon = '⚠️') {
-  const tasks = getPenaltyTasks(userId)
-  tasks.push({ id: `penalty_${Date.now()}`, name, type: 'penalty', enabled: true, icon })
+  const tasks = ensurePenaltyTasks(userId)
+  const id = `penalty_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  tasks.push({ id, name, type: 'penalty', enabled: true, icon })
   savePenaltyTasks(userId, tasks)
 }
 
+// 软删除：标记 deleted 而非移除，历史记录仍可按 id 还原该项目的名称/图标
 export function removePenaltyTask(userId: string, taskId: string) {
-  const tasks = getPenaltyTasks(userId).filter((t) => t.id !== taskId)
+  const tasks = ensurePenaltyTasks(userId)
+  const t = tasks.find((x) => x.id === taskId)
+  if (t) t.deleted = true
   savePenaltyTasks(userId, tasks)
+}
+
+// 按 id 还原任务（含已软删除的加分/减分、被停用/删除的自定义与固定项），
+// 供历史记录按 completedTaskIds 展示原项目名称/图标，确保删除项目后历史仍可读。
+export function resolveTaskById(userId: string, taskId: string): Task | null {
+  const fixed = FIXED_TASKS.find((t) => t.id === taskId)
+  if (fixed) return { ...fixed }
+  const bonus = ensureBonusTasks(userId).find((t) => t.id === taskId)
+  if (bonus) return bonus
+  const penalty = ensurePenaltyTasks(userId).find((t) => t.id === taskId)
+  if (penalty) return penalty
+  const custom = (cfg().customTasks[userId] || []).find((t) => t.id === taskId)
+  if (custom) return custom
+  return null
 }
 
 // ---------- 积分兑换：奖励货架 + 钱包（管理员配置，仅管理员兑换）----------
@@ -1057,6 +1115,28 @@ export function computeTaskBreakdown(records: DailyRecord[], userId: string, sta
       stat[task.id].possible += 1
       if (completedIds.has(task.id)) stat[task.id].completed += 1
     })
+  })
+
+  // 统计区间内「已完成、但已不在当前启用任务集」的项目（如被软删除的加分/减分/自定义项，
+  // 或删除后重加导致 id 变化的历史项）：用 resolveTaskById 还原名称，确保历史明细不丢失。
+  const extraIds = new Set<string>()
+  records.forEach((r) => {
+    if (r.userId !== userId) return
+    ;(r.completedTaskIds || []).forEach((id) => {
+      if (!(id in stat)) extraIds.add(id)
+    })
+  })
+  extraIds.forEach((id) => {
+    const t = resolveTaskById(userId, id)
+    if (!t) return
+    let completed = 0
+    eachDay(startDate, endDate, (dateKey) => {
+      const rec = byDate[dateKey]
+      if (rec && (rec.completedTaskIds || []).indexOf(id) !== -1) completed += 1
+    })
+    // possible 取实际完成次数：历史项已不在启用集，无法确知「应完成天数」，不臆造分母
+    stat[id] = { completed, possible: completed }
+    meta[id] = { name: t.name, icon: t.icon, type: t.type }
   })
 
   return Object.keys(stat)

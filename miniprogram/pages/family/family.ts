@@ -1,4 +1,4 @@
-import { createFamily, loadConfig, migrateLocalToCloud, requestJoin, getHomeState, getSpectating } from '../../utils/data'
+import { createFamily, loadConfig, migrateLocalToCloud, requestJoin, getHomeState, getSpectating, isConfigReady } from '../../utils/data'
 import { reportError } from '../../utils/error'
 
 Page({
@@ -26,7 +26,11 @@ Page({
       new Promise<void>((resolve) => setTimeout(resolve, 4000)),
     ]).then(() => {
       const { home, spectating } = refresh()
-      if (home || spectating.length) {
+      // 仅当家庭上下文已就绪（config 已加载且 markReady 已触发）才回首页；
+      // 否则刚「创建/加入」仅写入内存 home、尚未 loadConfig+markReady 时会被提前踢走，
+      // 导致首页 onShow 卡在 await getApp().ready 永不返回（白屏/加载中转圈）。
+      // 正常进入首页由「进入」按钮（enter → loadConfig + markReady + reLaunch）完成。
+      if ((home || spectating.length) && isConfigReady()) {
         wx.reLaunch({ url: '/pages/index/index' })
       }
     })

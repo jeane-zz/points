@@ -79,6 +79,9 @@ Page({
   todayMenu: {} as MealStatus,
   // 缩略条吸顶阈值（完整统计区高度，px）；滚过它就吸顶
   collapseThreshold: 160,
+  // 加载令牌：每次 loadPageData 自增，异步返回时若已被更新的请求覆盖则作废，
+  // 避免慢请求把过期日期的记录覆盖到当前视图（跨天打卡错乱的根因）
+  loadToken: 0,
 
   data: {
     currentUser: { name: '', emoji: '', avatar: '' } as { name: string; emoji?: string; avatar?: string },
@@ -150,6 +153,8 @@ Page({
   },
 
   async loadPageData(currentDate: string) {
+    // 每次加载自增令牌；异步返回时若已被更新的请求覆盖则作废，避免覆盖当前视图
+    const myToken = (this.loadToken = this.loadToken + 1)
     // 首次进入才显示「加载中」；从子页返回是静默刷新，避免每次都闪 loading。
     // 注意：必须在 await getApp().ready 之前就 showLoading，否则 bootstrap
     //（云端拉家庭/config，冷启动常需 2~5s）等待期间会一直白屏，等 ready
@@ -179,6 +184,9 @@ Page({
         fetchWeeklyMenu(userId, weekStart),
       ])
       this.statsRecords = statsRecords
+
+      // 慢请求返回时，若用户已切到其它日期（有更新的请求），本次结果作废，避免覆盖当前视图
+      if (myToken !== this.loadToken) return
 
       // 从已拉到的记录里取当天记录；没有则建一条空记录并纳入统计数组
       let dayRecord = statsRecords.find((r) => r.userId === userId && r.date === currentDate) || null
@@ -284,8 +292,10 @@ Page({
   toggleTask(event: any) {
     // D7 围观只读：禁止修改任何家庭数据
     if (isSpectator()) return
+    const viewDate = this.data.currentDate
     const record = this.dayRecord
-    if (!record) return
+    // 视图日期与缓存记录日期不一致（日期切换异步期间）时放弃，避免把勾选写到错误的日期
+    if (!record || record.date !== viewDate) return
     const taskId = event.currentTarget.dataset.taskid
     const userId = getCurrentUserId()
     const todayKey = formatDate(new Date())
@@ -315,10 +325,10 @@ Page({
       playFail()
     }
 
-    // 后台保存；失败则回滚本地状态并提示
+    // 后台保存；失败则回滚本地状态并提示（写入当前视图日期，确保不会落到过期日期的记录上）
     saveDailyRecord({
       userId: record.userId,
-      date: record.date,
+      date: viewDate,
       completedTaskIds: record.completedTaskIds.slice(),
       mealStatus: record.mealStatus,
     }).catch((e) => {

@@ -14,9 +14,10 @@
   <view class="section">
     <view class="section-title">任务完成情况</view>
     <block wx:for="{{taskList}}" wx:key="id">
-      <view class="history-row {{isSpectator ? 'readonly' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
+      <view class="history-row {{item.deleted ? 'deleted' : ''}} {{isSpectator ? 'readonly' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
         <text class="history-name">{{item.name}}</text>
         <text wx:if="{{item.type === 'penalty'}}" class="penalty-tag">减分</text>
+        <text wx:if="{{item.deleted}}" class="deleted-tag">已删除</text>
         <view class="history-status {{item.completed ? 'done' : 'todo'}}">
           <view class="icon {{item.completed ? 'icon-checked' : 'icon-unchecked'}}"></view>
           <text>{{item.completed ? '已完成' : '未完成'}}</text>
