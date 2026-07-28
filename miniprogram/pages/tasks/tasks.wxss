@@ -1,24 +1,80 @@
-/* tasks 页专属：固定项目拖拽排序；基础类见 app.wxss */
+/* tasks 页：三模块「标题+说明」+ 分值 stepper + 拖拽 */
 
-.section-title { display: flex; align-items: center; justify-content: space-between; }
-.section-title .hint { margin-top: 0; margin-left: var(--sp-2); }
+.tasks-page {
+  background: linear-gradient(180deg, #FFFAF5 0%, #FFF2EA 100%);
+}
 
-/* 拖拽区域（普通流布局） */
-.drag-area { position: relative; width: 100%; }
+/* ====== 模块容器：标题区 + 卡片区 ====== */
+.task-module {
+  margin-bottom: 40rpx;
+}
+
+.module-head {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 8rpx 16rpx 0;
+}
+
+/* 左侧 8×48 圆角 accent 竖条 */
+.module-accent {
+  width: 8rpx;
+  height: 48rpx;
+  border-radius: 4rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+.accent-mint   { background: #6ECBA0; }
+.accent-peach  { background: #FFD3B4; }
+.accent-coral  { background: #FF8E7A; }
+
+.module-text {
+  display: flex;
+  flex-direction: column;
+}
+.module-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: #4A3F38;
+  letter-spacing: 0.5px;
+  line-height: 1.3;
+  font-family: "Yuanti SC", "PingFang SC", sans-serif;
+}
+.module-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: #8C827A;
+  line-height: 1.6;
+  margin-top: 4rpx;
+}
+
+/* ====== 卡片容器 ====== */
+.module-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 30rpx rgba(255, 175, 163, 0.12);
+  padding: 20rpx 24rpx;
+}
+
+/* ====== 拖拽区域（保留原有逻辑） ====== */
+.drag-area {
+  position: relative;
+  width: 100%;
+}
 .drag-item {
   display: flex;
   align-items: center;
   width: 100%;
   height: 96rpx;
   box-sizing: border-box;
-  padding: 0 var(--sp-4);
+  padding: 0 8rpx;
   background: var(--card);
   border-radius: var(--r-md);
   box-shadow: var(--sh-row);
-  margin-bottom: var(--sp-2);
-  /* 非拖拽项移位时平滑过渡；拖拽项通过 .dragging 覆盖为 none */
+  margin-bottom: 12rpx;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
+.drag-item:last-child { margin-bottom: 0; }
 .drag-item.dragging {
   transition: box-shadow 0.15s ease;
   background: var(--coral-soft);
@@ -31,13 +87,21 @@
   justify-content: center;
   width: 40px;
   height: 96rpx;
-  margin-right: var(--sp-2);
+  margin-right: 8rpx;
   opacity: 0.45;
   flex-shrink: 0;
 }
 .drag-handle .icon { width: 18px; height: 18px; }
 .drag-item.dragging .drag-handle { opacity: 0.8; }
-.drag-name { flex: 1; color: var(--text-1); font-size: 15px; font-weight: 600; }
+.drag-name {
+  flex: 1;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* 拖拽目标占位虚线框 */
 .drop-placeholder {
@@ -54,28 +118,161 @@
   transition: top 0.1s ease;
 }
 
-/* 自定义项目行 */
-.task-row {
+/* switch 间距 */
+.drag-switch {
+  margin-left: 16rpx;
+}
+
+/* ====== 分值 Stepper ====== */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+.drag-item .stepper {
+  margin-right: 0;
+}
+
+.stepper-btn {
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+  color: #FFFFFF;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+/* 正向 stepper 按钮色 */
+.stepper-btn.minus { background: #FFAFA3; }
+.stepper-btn.plus  { background: #FF8577; }
+
+/* 减分 stepper 用珊瑚色 */
+.stepper.penalty .stepper-btn.minus { background: #FF8E7A; }
+.stepper.penalty .stepper-btn.plus  { background: #F2685C; }
+
+.stepper-btn:active { transform: scale(0.94); }
+
+.stepper-btn.disabled {
+  opacity: 0.35;
+}
+
+.stepper-val {
+  min-width: 64rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: #FFAFA3;
+  margin: 0 4rpx;
+  border-radius: 32rpx;
+  transition: transform 0.12s ease;
+}
+
+/* 减分项数值丸用珊瑚色 */
+.stepper.penalty .stepper-val {
+  background: #FF8E7A;
+}
+
+/* ====== 可编辑任务行（加分/减分/自定义） ====== */
+.task-row-editable {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 8rpx;
+  border-bottom: 1rpx solid #F2EDE8;
+}
+.task-row-editable:last-child { border-bottom: none; }
+
+.task-row-editable.penalty .task-name { color: #F2685C; }
+
+.task-icon {
+  font-size: 20px;
+  margin-right: 12rpx;
+  flex-shrink: 0;
+}
+.task-name {
+  flex: 1;
+  color: #4A3F38;
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+
+/* 非管理员的只读分值显示 */
+.task-points {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--coral-deep);
+  white-space: nowrap;
+}
+.task-points.penalty {
+  color: #F2685C;
+}
+
+/* 卡片内分隔线 */
+.card-divider {
+  height: 1rpx;
+  background: #F2EDE8;
+  margin: 8rpx 8rpx 12rpx;
+}
+
+/* ====== 非管理员只读列表行 ====== */
+.task-ro {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 56px;
-  padding: var(--sp-3) var(--sp-4);
-  margin-bottom: var(--sp-3);
-  background: var(--card);
-  border-radius: var(--r-md);
-  box-shadow: var(--sh-row);
-  color: var(--text-1);
+  padding: 16rpx 8rpx;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
+  color: #4A3F38;
+  border-bottom: 1rpx solid #F2EDE8;
 }
-.task-row:last-child { margin-bottom: 0; }
-.task-row .status { color: var(--text-3); font-size: 13px; }
+.task-ro:last-child { border-bottom: none; }
+.task-ro-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  flex-shrink: 0;
+}
+.task-status {
+  color: #B5ACA4;
+  font-size: 13px;
+}
 
-/* 新增自定义项目 */
-.add-row { display: flex; gap: var(--sp-3); margin-top: var(--sp-3); }
-.add-row .text-input { flex: 1; margin-bottom: 0; }
-.add-row .add-btn {
+/* ====== 新增输入行 ====== */
+.add-row {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+.add-row .text-input {
+  flex: 1;
+  margin-bottom: 0;
+  height: 48px;
+  line-height: 48px;
+  padding: 0 20rpx;
+  background: #FFF8F5;
+  border-radius: 999px;
+  color: var(--text-1);
+  box-sizing: border-box;
+}
+.add-btn {
   width: 80px;
   height: 48px;
   display: flex;
@@ -88,17 +285,40 @@
   font-weight: 700;
   box-shadow: var(--sh-btn);
   transition: transform 0.12s ease;
+  flex-shrink: 0;
 }
-.add-row .add-btn:active { transform: scale(0.97); }
+.add-btn:active { transform: scale(0.97); }
 
-/* 非管理员提示 */
-.lock-hint { font-size: 13px; color: var(--text-3); margin-top: var(--sp-3); }
+/* 减分项添加按钮用珊瑚色 */
+.penalty-btn {
+  background: linear-gradient(135deg, #FF9B8A 0%, #FF8E7A 100%);
+  box-shadow: 0 8rpx 20rpx rgba(255, 142, 122, 0.30);
+}
 
-/* 删除按钮（复用钱包页语义但本地化） */
+/* ====== 删除按钮 ====== */
 .task-del {
-  width: 32px; height: 32px; line-height: 32px; text-align: center;
-  font-size: 14px; color: var(--text-3); background: var(--field); border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  text-align: center;
+  font-size: 14px;
+  color: #B5ACA4;
+  background: var(--field);
+  border-radius: 50%;
   transition: transform 0.12s ease;
+  flex-shrink: 0;
 }
-.task-del:active { transform: scale(0.97); background: var(--danger-soft); color: var(--danger); }
+.task-del:active {
+  transform: scale(0.97);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
 .task-del .icon { width: 14px; height: 14px; vertical-align: middle; }
+
+/* ====== 空状态 ====== */
+.empty-hint {
+  color: #B5ACA4;
+  font-size: 13px;
+  text-align: center;
+  padding: 24rpx 0;
+}

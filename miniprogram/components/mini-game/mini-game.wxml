@@ -1,5 +1,5 @@
 <view class="section game-section">
-  <view class="section-title"><view class="icon icon-game title-icon"></view>三分钟小游戏</view>
+  <view class="section-title"><view class="icon icon-game title-icon"></view>两分钟小游戏</view>
 
   <!-- 初始态 idle -->
   <view wx:if="{{state === 'idle'}}" class="game-idle">

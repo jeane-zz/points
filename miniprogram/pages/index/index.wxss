@@ -210,7 +210,9 @@ page {
 
 /* 卡片小节 */
 .section { background: var(--card); border-radius: var(--r-lg); padding: var(--sp-5); margin-bottom: var(--sp-4); box-shadow: var(--sh-card); }
-.section-title { display: flex; align-items: center; font-size: 17px; font-weight: 700; margin-bottom: var(--sp-4); color: var(--text-1); font-family: var(--font-display); }
+.section-head { margin-bottom: var(--sp-3); }
+.section-title { display: flex; align-items: center; font-size: 17px; font-weight: 700; color: var(--text-1); font-family: var(--font-display); }
+.section-desc { display: block; font-size: 13px; color: var(--text-3); font-weight: 400; margin-top: 6rpx; padding-left: 30px; }
 .title-icon { width: 22px; height: 22px; margin-right: var(--sp-2); }
 .empty { color: var(--text-3); font-size: 14px; padding: var(--sp-4) 0; text-align: center; }
 
@@ -353,6 +355,43 @@ page {
 }
 .topic-pill.show { opacity: 1; transform: translateY(0); max-height: 200rpx; padding: 12px 24px; }
 
+/* 诗歌/英语话题丸：多行文本 + 更大高度 + 6px圆角 + 与转盘同宽 + 左对齐 */
+.topic-pill.poetry {
+  white-space: pre-line;
+  line-height: 1.7;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  word-break: break-all;
+  width: 600rpx;
+  box-sizing: border-box;
+  border-radius: 6px;
+  margin: 0 auto;
+}
+.topic-pill.poetry.show { max-height: 800rpx; }
+
+/* 话题分类切换 tabs */
+.topic-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.topic-tab {
+  padding: 6px 16px;
+  border-radius: var(--r-pill);
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
+}
+.topic-tab:active { transform: scale(0.95); }
+.topic-tab.active {
+  background: var(--coral-grad);
+  color: #fff;
+  box-shadow: var(--sh-btn);
+}
+
 /* 底部固定入口：吸底并排一行 */
 .bottom-nav {
   display: flex;
@@ -383,6 +422,7 @@ page {
 .nav-icon { width: 28px; height: 28px; margin-bottom: var(--sp-2); }
 
 .nav-label { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.nav-sub { font-size: 10px; color: var(--text-3); margin-top: 1px; line-height: 1; }
 
 /* D6 围观只读横幅 */
 .spectator-banner {

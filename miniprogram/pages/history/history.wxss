@@ -32,6 +32,16 @@
   border-radius: var(--r-pill);
   flex-shrink: 0;
 }
+.points-tag {
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: var(--r-pill);
+  flex-shrink: 0;
+}
+.points-tag.plus { color: var(--success); background: rgba(46, 196, 113, 0.12); }
+.points-tag.minus { color: #1f9e7a; background: rgba(31, 158, 122, 0.12); }
 .history-status { display: flex; align-items: center; gap: var(--sp-2); font-size: 14px; font-weight: 700; }
 .history-status.done { color: var(--success); }
 .history-status.todo { color: var(--text-3); }

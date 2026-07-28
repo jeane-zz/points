@@ -11,6 +11,38 @@ export interface Task {
   icon?: string
   // 软删除标记：删除加分/减分项后保留配置对象，便于历史记录按 id 还原名称
   deleted?: boolean
+  // 分值：正向类型（fixed/bonus/custom）默认 1，区间 [1,5]；减分类型（penalty）默认 -1，区间 [-5,-1]。
+  // 缺失时按类型由 defaultPoints() 回退，历史/旧数据兼容用。
+  points?: number
+}
+
+// 分值区间与默认值（R1/R2）：正向 1~5，减分 -5~-1
+export const POSITIVE_RANGE = { min: 1, max: 5 } // fixed/bonus/custom
+export const PENALTY_RANGE = { min: -5, max: -1 } // penalty
+export const DEFAULT_POINTS: Record<TaskType, number> = {
+  fixed: 1,
+  bonus: 1,
+  custom: 1,
+  penalty: -1,
+}
+
+export function defaultPoints(type: TaskType): number {
+  return DEFAULT_POINTS[type]
+}
+
+export function inRange(type: TaskType, v: number): boolean {
+  const r = type === 'penalty' ? PENALTY_RANGE : POSITIVE_RANGE
+  return Number.isInteger(v) && v >= r.min && v <= r.max
+}
+
+// 按类型区间强制整数边界；越界抛错（不使用 any，由调用方 try/catch 提示用户）
+export function clampPoints(type: TaskType, v: number): number {
+  const n = Math.round(v)
+  if (!inRange(type, n)) {
+    const r = type === 'penalty' ? PENALTY_RANGE : POSITIVE_RANGE
+    throw new RangeError(`分值须为 ${r.min}~${r.max} 的整数，收到 ${v}`)
+  }
+  return n
 }
 
 export interface MealStatus {
@@ -24,6 +56,17 @@ export interface DailyRecord {
   date: string
   completedTaskIds: string[]
   mealStatus: MealStatus
+  // 历史快照（R4/R5）：打卡时记录已完成任务的元数据，确保改名/删建后历史仍可还原名称/图标/分值。
+  completedTaskSnapshots?: TaskSnapshot[]
+}
+
+// 单项任务的打卡快照（R4）：仅保留历史展示与计分所需字段，与配置解耦。
+export interface TaskSnapshot {
+  id: string
+  name: string
+  icon?: string
+  type: TaskType
+  points?: number // 打卡时刻的分值（已含正负号）；缺失时回退 defaultPoints(type)
 }
 
 export interface WeeklyMenu {
@@ -172,15 +215,15 @@ export const FIXED_TASKS: Task[] = [
 
 // 加分项默认种子（首次使用时写入，之后可自由增删编辑）
 const DEFAULT_BONUS_TASKS: Task[] = [
-  { id: 'bonus_help', name: '主动帮忙做家务', type: 'bonus', enabled: true, icon: '🧹' },
-  { id: 'bonus_read', name: '额外阅读半小时', type: 'bonus', enabled: true, icon: '📚' },
-  { id: 'bonus_kind', name: '友爱分享有礼貌', type: 'bonus', enabled: true, icon: '🤝' },
+  { id: 'bonus_help', name: '主动帮忙做家务', type: 'bonus', enabled: true, icon: '🧹', points: 1 },
+  { id: 'bonus_read', name: '额外阅读半小时', type: 'bonus', enabled: true, icon: '📚', points: 1 },
+  { id: 'bonus_kind', name: '友爱分享有礼貌', type: 'bonus', enabled: true, icon: '🤝', points: 1 },
 ]
 
 // 减分项默认种子（同加分项，完成即扣 1 分）
 const DEFAULT_PENALTY_TASKS: Task[] = [
-  { id: 'penalty_tantrum', name: '发脾气闹情绪', type: 'penalty', enabled: true, icon: '😠' },
-  { id: 'penalty_screen', name: '超时看电视/手机', type: 'penalty', enabled: true, icon: '📱' },
+  { id: 'penalty_tantrum', name: '发脾气闹情绪', type: 'penalty', enabled: true, icon: '😠', points: -1 },
+  { id: 'penalty_screen', name: '超时看电视/手机', type: 'penalty', enabled: true, icon: '📱', points: -1 },
 ]
 
 // ---------- 家庭状态 + config 内存缓存 ----------
@@ -256,24 +299,41 @@ export function getActiveFamilyName(): string {
   if (active) return active.familyName
   return (home && home.name) || '我的家庭'
 }
-interface ConfigShape {
+export interface ConfigShape {
   users: User[]
   customTasks: Record<string, Task[]>
   bonusTasks: Record<string, Task[]>
   penaltyTasks: Record<string, Task[]>
   disabledFixedTasks: Record<string, string[]>
   fixedTaskOrder: Record<string, string[]> // 每个用户自定义的固定项目顺序（存 taskId 数组）
+  // 固定项的家庭级分值覆盖（R2）：userId -> taskId -> points（1~5）；未覆盖回退默认 1
+  fixedTaskPoints: Record<string, Record<string, number>>
   holidayRules: HolidayRule[]
   reminder: ReminderSetting
   rewards: Reward[] // 奖励货架（全家共用，管理员配置）
   rewardsEnabled: boolean // 是否开启积分兑换功能
   budgetPlan: BudgetPlan // 消费预算计划（按类别分配额度）
+  version: number // 乐观锁版本号（R6）：每次 saveConfig 成功自增，并发合并依据
 }
 
 // 固定项目的默认展示顺序（未自定义排序时使用）
 export const ADMIN_USER_ID = 'admin'
 
 let configCache: ConfigShape | null = null
+// 实时同步（R6b）：轻量事件总线，供页面订阅配置变更（如并发合并后重渲染）
+let configWatcher: { close: () => Promise<void> } | null = null
+const configChangeListeners = new Set<() => void>()
+
+export function emitConfigChange() {
+  configChangeListeners.forEach((cb) => cb())
+}
+
+export function onConfigChange(cb: () => void): () => void {
+  configChangeListeners.add(cb)
+  return () => {
+    configChangeListeners.delete(cb)
+  }
+}
 
 // B8 loadFamily：调 getMyFamily 写 home/spectating，计算 active，返回 active 上下文。
 // 兼容阶段 A 部署前的单家庭响应格式（{ familyId, role, inviteCode }），部署后转多家庭格式。
@@ -313,6 +373,7 @@ export function resetFamilyState() {
   home = null
   spectating = []
   active = null
+  unsubscribeConfig()
   configCache = null
   setRoleOverride(null)
   wx.removeStorageSync(ACTIVE_FAMILY_KEY)
@@ -509,6 +570,7 @@ export async function loadConfig(familyId?: string): Promise<void> {
   const target = familyId || getActiveFamilyId()
   const remote = await callDb<ConfigShape | null>('getConfig', target ? { familyId: target } : {})
   configCache = remote ? normalizeConfig(remote) : blankConfig()
+  emitConfigChange()
 }
 
 function blankConfig(): ConfigShape {
@@ -519,11 +581,13 @@ function blankConfig(): ConfigShape {
     penaltyTasks: {},
     disabledFixedTasks: {},
     fixedTaskOrder: {},
+    fixedTaskPoints: {},
     holidayRules: [],
     reminder: DEFAULT_REMINDER,
     rewards: [],
     rewardsEnabled: false,
     budgetPlan: DEFAULT_BUDGET_PLAN,
+    version: 0,
   }
 }
 
@@ -537,12 +601,67 @@ function normalizeConfig(c: Partial<ConfigShape>): ConfigShape {
     penaltyTasks: c.penaltyTasks || base.penaltyTasks,
     disabledFixedTasks: c.disabledFixedTasks || base.disabledFixedTasks,
     fixedTaskOrder: c.fixedTaskOrder || base.fixedTaskOrder,
+    fixedTaskPoints: c.fixedTaskPoints || base.fixedTaskPoints,
     holidayRules: c.holidayRules || base.holidayRules,
     reminder: c.reminder || base.reminder,
     rewards: c.rewards || base.rewards,
     rewardsEnabled: c.rewardsEnabled || base.rewardsEnabled,
     budgetPlan: c.budgetPlan || base.budgetPlan,
+    version: typeof c.version === 'number' ? c.version : 0,
   }
+}
+
+// 数组按 id 合并：同一 id 后者覆盖前者，保留顺序无关（R6）
+function mergeById<T extends { id: string }>(base: T[], patch: T[]): T[] {
+  const map = new Map<string, T>()
+  base.forEach((item) => map.set(item.id, item))
+  patch.forEach((item) => map.set(item.id, item))
+  return Array.from(map.values())
+}
+
+// 任务映射（userId -> Task[]）按 userId 合并，每个用户列表内部按 id 合并（R6）
+function mergeTasksMap(
+  base: Record<string, Task[]>,
+  patch: Record<string, Task[]>,
+): Record<string, Task[]> {
+  const merged: Record<string, Task[]> = {}
+  const userIds = new Set([...Object.keys(base), ...Object.keys(patch)])
+  userIds.forEach((userId) => {
+    merged[userId] = mergeById(base[userId] || [], patch[userId] || [])
+  })
+  return merged
+}
+
+// 固定项家庭级分值覆盖（userId -> taskId -> points）按 userId 浅合并、taskId 浅合并（R6/R2）
+function mergeFixedPoints(
+  base: Record<string, Record<string, number>>,
+  patch: Record<string, Record<string, number>>,
+): Record<string, Record<string, number>> {
+  const merged: Record<string, Record<string, number>> = {}
+  const userIds = new Set([...Object.keys(base), ...Object.keys(patch)])
+  userIds.forEach((userId) => {
+    merged[userId] = { ...(base[userId] || {}), ...(patch[userId] || {}) }
+  })
+  return merged
+}
+
+// 并发合并（R6）：base=云端最新，patch=本人改动。
+// users 按 id 合并、*Tasks 数组按 id 合并、fixedTaskPoints 按 userId->taskId 合并，其余字段浅覆盖（version 不在此覆盖，由云端维护）。
+export function mergeConfigPatch(base: ConfigShape, patch: Partial<ConfigShape>): ConfigShape {
+  const merged: ConfigShape = { ...base }
+  if (patch.users) merged.users = mergeById(base.users, patch.users)
+  if (patch.customTasks) merged.customTasks = mergeTasksMap(base.customTasks, patch.customTasks)
+  if (patch.bonusTasks) merged.bonusTasks = mergeTasksMap(base.bonusTasks, patch.bonusTasks)
+  if (patch.penaltyTasks) merged.penaltyTasks = mergeTasksMap(base.penaltyTasks, patch.penaltyTasks)
+  if (patch.fixedTaskPoints) merged.fixedTaskPoints = mergeFixedPoints(base.fixedTaskPoints || {}, patch.fixedTaskPoints)
+  if (patch.disabledFixedTasks !== undefined) merged.disabledFixedTasks = patch.disabledFixedTasks
+  if (patch.fixedTaskOrder !== undefined) merged.fixedTaskOrder = patch.fixedTaskOrder
+  if (patch.holidayRules !== undefined) merged.holidayRules = patch.holidayRules
+  if (patch.reminder !== undefined) merged.reminder = patch.reminder
+  if (patch.rewards !== undefined) merged.rewards = patch.rewards
+  if (patch.rewardsEnabled !== undefined) merged.rewardsEnabled = patch.rewardsEnabled
+  if (patch.budgetPlan !== undefined) merged.budgetPlan = patch.budgetPlan
+  return merged
 }
 
 function cfg(): ConfigShape {
@@ -555,19 +674,97 @@ export function isConfigReady(): boolean {
   return configCache !== null
 }
 
-// 内存改动后异步落云端；调用方无需 await（失败仅告警）
-function pushConfig(patch: Partial<ConfigShape>) {
+// 内存改动后异步落云端（R6 乐观锁）：本地乐观更新 + 带版本号提交，成功更新本地 version；
+// 若云端发生过并发合并则重拉最新，避免本地遗漏他人改动；失败回滚到云端最新。
+async function pushConfig(patch: Partial<ConfigShape>) {
   const target = getActiveFamilyId()
-  // 失败用 reportError 展示服务端真实原因（BIZ 文案）+ 统一记录，不再吞成固定"同步失败"
-  callDb('saveConfig', target ? { patch, familyId: target } : { patch }).catch(reportError)
+  const cached = cfg()
+  // 乐观更新本地，立即反映本人改动（失败再回滚）
+  Object.assign(cached, patch)
+  emitConfigChange()
+  try {
+    const res = await callDb<{ ok: boolean; version?: number; merged?: boolean; error?: string }>(
+      'saveConfig',
+      target ? { patch, version: cached.version, familyId: target } : { patch, version: cached.version },
+    )
+    if (res && res.ok) {
+      if (typeof res.version === 'number') cached.version = res.version
+      if (res.merged) {
+        // 云端发生过并发合并，本地可能缺他人改动，重拉最新
+        await loadConfig(target)
+      }
+      return
+    }
+    // R10：越权字段等明确错误：显式提示被忽略的字段，并回滚到云端最新
+    if (res && res.error && Array.isArray((res as { ignored?: unknown }).ignored)) {
+      const ignored = (res as { ignored?: string[] }).ignored as string[]
+      if (ignored && ignored.length) {
+        reportError(new Error(`以下配置无权限保存，已忽略：${ignored.join('、')}`))
+      }
+    }
+    // 业务逻辑失败（如无可写字段）：回滚到云端最新
+    await loadConfig(target)
+    emitConfigChange()
+  } catch (e) {
+    await loadConfig(target)
+    emitConfigChange()
+    reportError(e)
+  }
 }
+
+// 实时监听家庭配置变更（R6b）：经云开发数据库 watch 近实时推送至同家庭其他成员客户端。
+// 依赖 familyConfig 集合安全规则允许当前家庭成员读取；若 watch 不可用（权限/环境），
+// 自动回退手动 loadConfig，页面仍可正常刷新，仅失去实时性。
+export function subscribeConfig(familyId?: string): () => void {
+  const target = familyId || getActiveFamilyId()
+  if (!target) return () => {}
+  if (configWatcher) return unsubscribeConfig
+  try {
+    const db = wx.cloud.database()
+    configWatcher = db.collection('familyConfig').doc(target).watch({
+      onChange: (snapshot) => {
+        const docs = snapshot.docs as unknown as Array<Record<string, unknown>>
+        const doc = docs && docs.length ? docs[0] : null
+        if (doc) {
+          configCache = normalizeConfig(doc as unknown as Partial<ConfigShape>)
+          emitConfigChange()
+        }
+      },
+      onError: () => {
+        // watch 不可用：静默回退手动 loadConfig（页面 onShow 仍会重拉），不影响可用性
+        configWatcher = null
+      },
+    })
+  } catch (e) {
+    configWatcher = null
+  }
+  return unsubscribeConfig
+}
+
+export function unsubscribeConfig(): void {
+  if (configWatcher) {
+    const w = configWatcher
+    configWatcher = null
+    w.close().catch(() => {})
+  }
+}
+
+// 东八区偏移（R9）：所有日期分桶统一按 CST，避免非东八区设备跨日归日错乱，与云函数 getMonthKey 对齐。
+export const CST_OFFSET = 8 * 3600 * 1000
 
 function formatDateKey(date: string | Date): string {
   if (typeof date === 'string') return date
-  const year = date.getFullYear()
-  const month = date.getMonth() + 1
-  const day = date.getDate()
+  // Date 入参：按东八区偏移后取 UTC 字段，保证任意设备归日一致（R9/E5）
+  const shifted = new Date(date.getTime() + CST_OFFSET)
+  const year = shifted.getUTCFullYear()
+  const month = shifted.getUTCMonth() + 1
+  const day = shifted.getUTCDate()
   return `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`
+}
+
+// 当前东八区日期（YYYY-MM-DD），打卡/统计归日统一入口（R9）
+export function todayCST(): string {
+  return formatDateKey(new Date())
 }
 
 export function formatDate(date: Date) {
@@ -575,11 +772,14 @@ export function formatDate(date: Date) {
 }
 
 export function getWeekStart(date: string | Date) {
-  const d = typeof date === 'string' ? new Date(date) : date
-  const day = d.getDay()
+  // 先归一到 CST 日期字符串，再取星期，避免时区影响周一起点（R9）
+  // 全程用 UTC 解析/运算，确保非东八区设备周一起点一致
+  const key = formatDateKey(date)
+  const [y, m, d] = key.split('-').map(Number)
+  const d0 = new Date(Date.UTC(y, m - 1, d))
+  const day = d0.getUTCDay()
   const offset = day === 0 ? -6 : 1 - day
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + offset)
+  const monday = new Date(Date.UTC(y, m - 1, d + offset))
   return formatDateKey(monday)
 }
 
@@ -669,6 +869,25 @@ export function setFixedTaskOrder(userId: string, orderIds: string[]) {
   pushConfig({ fixedTaskOrder: map })
 }
 
+// 固定项分值：家庭级覆盖优先（fixedTaskPoints），否则回退默认 1（R2）。
+export function getFixedPoints(userId: string, taskId: string): number {
+  const override = cfg().fixedTaskPoints[userId]
+  if (override && Object.prototype.hasOwnProperty.call(override, taskId)) {
+    return override[taskId]
+  }
+  return defaultPoints('fixed')
+}
+
+// 写入固定项分值：先按类型区间强制整数边界（越界抛错由调用方捕获提示），
+// 再 pushConfig 落云端（R2）。
+export function setFixedPoints(userId: string, taskId: string, points: number) {
+  const clamped = clampPoints('fixed', points)
+  const map = cfg().fixedTaskPoints
+  if (!map[userId]) map[userId] = {}
+  map[userId][taskId] = clamped
+  pushConfig({ fixedTaskPoints: map })
+}
+
 export function getHolidayRules() {
   return cfg().holidayRules
 }
@@ -716,7 +935,7 @@ export function saveCustomTasks(userId: string, tasks: Task[]) {
 export function addCustomTask(userId: string, name: string) {
   const tasks = ensureCustomTasks(userId)
   const id = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-  tasks.push({ id, name, type: 'custom', enabled: true })
+  tasks.push({ id, name, type: 'custom', enabled: true, points: defaultPoints('custom') })
   saveCustomTasks(userId, tasks)
 }
 
@@ -728,6 +947,17 @@ export function removeCustomTask(userId: string, taskId: string) {
   saveCustomTasks(userId, tasks)
 }
 
+// 获取完整任务列表（含已软删除项），供设置页更新单个字段（如分值）而不丢失已删除项
+export function getAllBonusTasks(userId: string): Task[] {
+  return ensureBonusTasks(userId)
+}
+export function getAllPenaltyTasks(userId: string): Task[] {
+  return ensurePenaltyTasks(userId)
+}
+export function getAllCustomTasks(userId: string): Task[] {
+  return ensureCustomTasks(userId)
+}
+
 export function saveBonusTasks(userId: string, tasks: Task[]) {
   cfg().bonusTasks[userId] = tasks
   pushConfig({ bonusTasks: cfg().bonusTasks })
@@ -736,7 +966,7 @@ export function saveBonusTasks(userId: string, tasks: Task[]) {
 export function addBonusTask(userId: string, name: string, icon = '⭐') {
   const tasks = ensureBonusTasks(userId)
   const id = `bonus_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-  tasks.push({ id, name, type: 'bonus', enabled: true, icon })
+  tasks.push({ id, name, type: 'bonus', enabled: true, icon, points: defaultPoints('bonus') })
   saveBonusTasks(userId, tasks)
 }
 
@@ -770,7 +1000,7 @@ export function savePenaltyTasks(userId: string, tasks: Task[]) {
 export function addPenaltyTask(userId: string, name: string, icon = '⚠️') {
   const tasks = ensurePenaltyTasks(userId)
   const id = `penalty_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-  tasks.push({ id, name, type: 'penalty', enabled: true, icon })
+  tasks.push({ id, name, type: 'penalty', enabled: true, icon, points: defaultPoints('penalty') })
   savePenaltyTasks(userId, tasks)
 }
 
@@ -794,6 +1024,17 @@ export function resolveTaskById(userId: string, taskId: string): Task | null {
   const custom = (cfg().customTasks[userId] || []).find((t) => t.id === taskId)
   if (custom) return custom
   return null
+}
+
+// 由任务配置构建打卡快照（R4）：取 id/name/icon/type/points，与配置解耦，保证历史可还原。
+export function buildSnapshot(task: Task): TaskSnapshot {
+  return {
+    id: task.id,
+    name: task.name,
+    icon: task.icon,
+    type: task.type,
+    points: task.points,
+  }
 }
 
 // ---------- 积分兑换：奖励货架 + 钱包（管理员配置，仅管理员兑换）----------
@@ -925,17 +1166,38 @@ export function isSchoolDay(date: string | Date) {
   return true
 }
 
-// 减分项 id 前缀，用于计分区分（-1）；历史记录里即使该项已删除也能正确算净值
+// 减分项 id 前缀，仅用于极旧数据（无快照/无任务 points）的兼容回退
 export const PENALTY_PREFIX = 'penalty_'
 
-// 单项得分：减分项 -1，其余 +1
+// 单项得分（旧逻辑，仅作历史兼容回退）：减分项 -1，其余 +1。
+// @deprecated R3 起统一改用 scoreOfTask，按任务 points 计分；此函数仅兜底无法解析的任务 id。
 function scoreOf(taskId: string) {
   return taskId.indexOf(PENALTY_PREFIX) === 0 ? -1 : 1
 }
 
-// 当日净得分：完成的加分/固定项 +1，完成的减分项 -1
+// 统一计分（R3）：读任务 points。points 已含正负号（penalty 为负，其余为正）；
+// 缺失回退 defaultPoints(type)，保证旧数据/未赋值任务仍能计分。
+export function scoreOfTask(task: { points?: number; type: TaskType }): number {
+  const p = task.points
+  if (typeof p === 'number' && Number.isFinite(p)) return p
+  return defaultPoints(task.type)
+}
+
+// 按 id 解析任务并取分；解析不到（极旧/孤儿 id）回退旧前缀逻辑。
+function scoreOfTaskId(userId: string, id: string): number {
+  const t = resolveTaskById(userId, id)
+  if (t) return scoreOfTask(t)
+  return scoreOf(id)
+}
+
+// 当日净得分（R3）：优先按快照 points 求和（历史重命名/删建安全），
+// 否则按 id 解析 points，兜底旧前缀逻辑。
 export function computeScore(record: DailyRecord) {
-  return record.completedTaskIds.reduce((sum, id) => sum + scoreOf(id), 0)
+  const snaps = record.completedTaskSnapshots
+  if (snaps && snaps.length) {
+    return snaps.reduce((sum, s) => sum + (typeof s.points === 'number' ? s.points : defaultPoints(s.type)), 0)
+  }
+  return record.completedTaskIds.reduce((sum, id) => sum + scoreOfTaskId(record.userId, id), 0)
 }
 
 // ---------- 记录 / 食谱（异步走云函数） ----------
@@ -948,21 +1210,32 @@ export function fetchRecords(userId: string, start: string, end: string): Promis
 export async function fetchDailyRecord(userId: string, date: string): Promise<DailyRecord> {
   const list = await fetchRecords(userId, date, date)
   if (list.length) return list[0]
-  return { userId, date, completedTaskIds: [], mealStatus: {} }
+  return { userId, date, completedTaskIds: [], completedTaskSnapshots: [], mealStatus: {} }
 }
 
 // B11 透传 familyId
 export function saveDailyRecord(record: DailyRecord): Promise<void> {
-  return callDb<{ updated: boolean }>('saveRecord', { record, familyId: getActiveFamilyId() }).then(() => undefined)
+  // 确保提交含 completedTaskSnapshots（R4），缺失补 [] 以兼容旧端/直写调用方
+  const payload: DailyRecord = {
+    ...record,
+    completedTaskSnapshots: Array.isArray(record.completedTaskSnapshots) ? record.completedTaskSnapshots : [],
+  }
+  return callDb<{ updated: boolean }>('saveRecord', { record: payload, familyId: getActiveFamilyId() }).then(() => undefined)
 }
 
 export async function toggleTaskCompletion(userId: string, date: string, taskId: string): Promise<DailyRecord> {
   const record = await fetchDailyRecord(userId, date)
+  if (!record.completedTaskSnapshots) record.completedTaskSnapshots = []
   const index = record.completedTaskIds.indexOf(taskId)
   if (index >= 0) {
+    // 取消完成：同步删除对应快照（按 id）
     record.completedTaskIds.splice(index, 1)
+    record.completedTaskSnapshots = record.completedTaskSnapshots.filter((s) => s.id !== taskId)
   } else {
+    // 完成：追加快照（R4）；解析不到任务（孤儿 id）则仅记录 id，不写快照
     record.completedTaskIds.push(taskId)
+    const task = resolveTaskById(userId, taskId)
+    if (task) record.completedTaskSnapshots.push(buildSnapshot(task))
   }
   await saveDailyRecord(record)
   return record
@@ -1000,9 +1273,10 @@ export function computeStats(records: DailyRecord[], userId: string, date: strin
 }
 
 /**
- * 分别计算各维度的加分项得分和减分项得分
- * 加分项 = 完成的固定项(fixed) + 自定义加分项(bonus)（即所有非 penalty_ 前缀的任务）
- * 减分项 = 完成的 penalty_ 前缀任务（返回值取正数，展示时标负号）
+ * 分别计算各维度的加分项得分和减分项得分（R3：按 points 求和，非计次）。
+ * 加分项 = 完成的固定项(fixed) + 自定义加分项(bonus)（即所有 points ≥ 0 的任务）；
+ * 减分项 = 完成的 penalty 任务（points < 0，返回值取正数，展示时标负号）。
+ * 优先读快照 points；无快照按 id 解析任务 points，兜底旧前缀逻辑。
  */
 export function computeBonusPenaltyStats(records: DailyRecord[], userId: string, date: string) {
   const target = new Date(date)
@@ -1012,10 +1286,30 @@ export function computeBonusPenaltyStats(records: DailyRecord[], userId: string,
   const byDate: Record<string, DailyRecord> = {}
   records.forEach((r) => { if (r.userId === userId) byDate[r.date] = r })
 
+  // 单条记录拆出加/减分（已含快照优先 + id 解析兜底）
+  const split = (rec: DailyRecord): { bonus: number; penalty: number } => {
+    let bonus = 0
+    let penalty = 0
+    const snaps = rec.completedTaskSnapshots
+    if (snaps && snaps.length) {
+      snaps.forEach((s) => {
+        const p = typeof s.points === 'number' ? s.points : defaultPoints(s.type)
+        if (p < 0) penalty += -p
+        else bonus += p
+      })
+      return { bonus, penalty }
+    }
+    rec.completedTaskIds.forEach((id) => {
+      const p = scoreOfTaskId(rec.userId, id)
+      if (p < 0) penalty += -p
+      else bonus += p
+    })
+    return { bonus, penalty }
+  }
+
   // 单日加分/减分
   const dayRec = byDate[todayKey]
-  const dailyBonus = dayRec ? dayRec.completedTaskIds.filter((id) => id.indexOf(PENALTY_PREFIX) !== 0).length : 0
-  const dailyPenalty = dayRec ? dayRec.completedTaskIds.filter((id) => id.indexOf(PENALTY_PREFIX) === 0).length : 0
+  const daily = dayRec ? split(dayRec) : { bonus: 0, penalty: 0 }
 
   let weeklyBonus = 0
   let weeklyPenalty = 0
@@ -1024,18 +1318,19 @@ export function computeBonusPenaltyStats(records: DailyRecord[], userId: string,
 
   Object.keys(byDate).forEach((key) => {
     const r = byDate[key]
+    const s = split(r)
     if (r.date >= weekStart && r.date <= todayKey) {
-      weeklyBonus += r.completedTaskIds.filter((id) => id.indexOf(PENALTY_PREFIX) !== 0).length
-      weeklyPenalty += r.completedTaskIds.filter((id) => id.indexOf(PENALTY_PREFIX) === 0).length
+      weeklyBonus += s.bonus
+      weeklyPenalty += s.penalty
     }
     if (r.date >= monthStart && r.date <= todayKey) {
-      monthlyBonus += r.completedTaskIds.filter((id) => id.indexOf(PENALTY_PREFIX) !== 0).length
-      monthlyPenalty += r.completedTaskIds.filter((id) => id.indexOf(PENALTY_PREFIX) === 0).length
+      monthlyBonus += s.bonus
+      monthlyPenalty += s.penalty
     }
   })
 
   return {
-    daily: { bonus: dailyBonus, penalty: dailyPenalty },
+    daily: { bonus: daily.bonus, penalty: daily.penalty },
     weekly: { bonus: weeklyBonus, penalty: weeklyPenalty },
     monthly: { bonus: monthlyBonus, penalty: monthlyPenalty },
   }
@@ -1286,42 +1581,21 @@ export function getDateRange() {
 
 // 汇总卡片「今日/本周/本月」下方展示的具体日期文案
 // 今日：M/D；本周：整周周一~周日 M/D-M/D；本月：M月
+// 一律以东八区日期为准，避免非东八区设备展示与归日口径不一致（R9）
 export function getStatsRangeLabels(): { daily: string; weekly: string; monthly: string } {
-  const today = new Date()
-  const md = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`
-  const weekStart = new Date(getWeekStart(today))
-  const weekEnd = new Date(weekStart)
-  weekEnd.setDate(weekStart.getDate() + 6)
+  const todayKey = todayCST()
+  const [y, m, d] = todayKey.split('-').map(Number)
+  const md = (mm: number, dd: number) => `${mm}/${dd}`
+  const weekStartKey = getWeekStart(todayKey)
+  const [wy, wm, wd] = weekStartKey.split('-').map(Number)
+  const weekEnd = new Date(Date.UTC(wy, wm - 1, wd + 6))
   return {
-    daily: md(today),
-    weekly: `${md(weekStart)}-${md(weekEnd)}`,
-    monthly: `${today.getMonth() + 1}月`,
+    daily: md(m, d),
+    weekly: `${md(wm, wd)}-${md(weekEnd.getUTCMonth() + 1, weekEnd.getUTCDate())}`,
+    monthly: `${m}月`,
   }
 }
 
 // ---------- 本地历史数据迁移（升级用户首次创建家庭时一次性推云端） ----------
-
-export async function migrateLocalToCloud(): Promise<void> {
-  const users = wx.getStorageSync('app_users')
-  const customTasks = wx.getStorageSync('app_custom_tasks') || {}
-  const bonusTasks = wx.getStorageSync('app_bonus_tasks') || {}
-  const disabledFixedTasks = wx.getStorageSync('app_disabled_fixed_tasks') || {}
-  const holidayRules = wx.getStorageSync('app_holiday_rules') || []
-  const reminder = wx.getStorageSync('app_reminder') || DEFAULT_REMINDER
-  const migrateFamilyId = home ? home.familyId : ''
-  if (users && users.length) {
-    await callDb('saveConfig', { patch: { users, customTasks, bonusTasks, disabledFixedTasks, holidayRules, reminder }, familyId: migrateFamilyId })
-  }
-  const records: Record<string, DailyRecord> = wx.getStorageSync('app_daily_records') || {}
-  const recordKeys = Object.keys(records)
-  for (let i = 0; i < recordKeys.length; i += 1) {
-    await callDb('saveRecord', { record: records[recordKeys[i]], familyId: migrateFamilyId })
-  }
-  const menus: Record<string, WeeklyMenu> = wx.getStorageSync('app_weekly_menus') || {}
-  const menuKeys = Object.keys(menus)
-  for (let i = 0; i < menuKeys.length; i += 1) {
-    await callDb('saveMenu', { menu: menus[menuKeys[i]], familyId: migrateFamilyId })
-  }
-  // 迁移完成后刷新内存 config
-  await loadConfig()
-}
+// 注：R8 已移除 migrateLocalToCloud —— 重设计后所有数据以云端 familyConfig/records 为唯一来源，
+// 不再依赖旧版本地存储（app_users / app_daily_records 等），无本地→云端迁移路径。

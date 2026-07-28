@@ -82,7 +82,10 @@
 
       <!-- 积分项目 -->
       <view class="section task-section points-section {{isSpectator ? 'readonly' : ''}}">
-        <view class="section-title"><view class="icon icon-list title-icon"></view>积分项目</view>
+        <view class="section-head">
+          <view class="section-title"><view class="icon icon-list title-icon"></view>积分项目</view>
+          <text class="section-desc">小朋友每日打卡项，完成得 1~5 分</text>
+        </view>
         <view wx:if="{{taskList.length === 0}}" class="empty">今天没有可打卡的项目</view>
         <block wx:for="{{taskList}}" wx:key="id">
           <view class="task-card {{item.completed ? 'done' : ''}} {{item.type === 'penalty' ? 'penalty' : ''}} theme-{{index % 3}}" bindtap="toggleTask" data-taskid="{{item.id}}">
@@ -103,7 +106,10 @@
 
       <!-- 加分项 -->
       <view class="section task-section {{isSpectator ? 'readonly' : ''}}">
-        <view class="section-title"><view class="icon icon-star title-icon"></view>加分项</view>
+        <view class="section-head">
+          <view class="section-title"><view class="icon icon-star title-icon"></view>加分项</view>
+          <text class="section-desc">临时奖励项目，完成可额外加分</text>
+        </view>
         <view wx:if="{{bonusList.length === 0}}" class="empty">还没有加分项，在下面添加吧</view>
         <block wx:for="{{bonusList}}" wx:key="id">
           <view class="task-card {{item.completed ? 'done' : ''}} {{item.type === 'penalty' ? 'penalty' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
@@ -128,7 +134,10 @@
 
       <!-- 减分项：完成即扣 1 分 -->
       <view class="section task-section {{isSpectator ? 'readonly' : ''}}">
-        <view class="section-title"><view class="icon icon-warning title-icon"></view>减分项</view>
+        <view class="section-head">
+          <view class="section-title"><view class="icon icon-warning title-icon"></view>减分项</view>
+          <text class="section-desc">需要改进的行为，完成会扣分</text>
+        </view>
         <view wx:if="{{penaltyList.length === 0}}" class="empty">还没有减分项，在下面添加吧</view>
         <block wx:for="{{penaltyList}}" wx:key="id">
           <view class="task-card {{item.completed ? 'done' : ''}} {{item.type === 'penalty' ? 'penalty' : ''}}" bindtap="toggleTask" data-taskid="{{item.id}}">
@@ -151,15 +160,25 @@
         </view>
       </view>
 
-      <!-- 三分钟小游戏 -->
+      <!-- 两分钟小游戏 -->
       <mini-game></mini-game>
 
       <!-- 互动话题：幸运大转盘 -->
       <view class="section chat-section">
         <view class="section-title"><view class="icon icon-chat title-icon"></view>互动话题</view>
         <text class="chat-intro">转一转，看看今晚和宝贝聊点什么～</text>
-        <wheel class="lucky-wheel" slices="{{slices}}" bind:result="onTopicResult"></wheel>
-        <view class="topic-pill {{showTopic ? 'show' : ''}}" bindtap="onSpinAgain">{{topic}}</view>
+        <!-- 分类切换 -->
+        <view class="topic-tabs">
+          <view
+            wx:for="{{topicCategories}}"
+            wx:key="*this"
+            class="topic-tab {{topicCategory === item ? 'active' : ''}}"
+            data-category="{{item}}"
+            bindtap="onSwitchTopicCategory"
+          >{{item === 'chat' ? '💬 聊天' : item === 'poem' ? '📜 古诗' : '🔤 英语'}}</view>
+        </view>
+        <wheel class="lucky-wheel" slices="{{slices}}" next-index="{{nextIndex}}" bind:result="onTopicResult"></wheel>
+        <view class="topic-pill {{showTopic ? 'show' : ''}} {{topicCategory !== 'chat' ? 'poetry' : ''}}" bindtap="onSpinAgain">{{topic}}</view>
       </view>
 
     </view>
@@ -177,7 +196,8 @@
       <view class="icon icon-wallet nav-icon"></view><text class="nav-label">钱包</text>
     </view>
     <view wx:if="{{showCheckin}}" class="nav-cell" bindtap="onGoCheckin">
-      <view class="icon icon-check nav-icon"></view><text class="nav-label">个人打卡</text>
+      <view class="icon icon-check nav-icon"></view><text class="nav-label">家长打卡</text>
+      <text class="nav-sub">不记积分</text>
     </view>
     <view class="nav-cell blue" bindtap="navigate" data-page="users">
       <view class="icon icon-user nav-icon"></view><text class="nav-label">用户/设置</text>

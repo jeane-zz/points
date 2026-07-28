@@ -1,60 +1,165 @@
 <navigation-bar title="项目设置" back="{{true}}" color="black" background="#FFF"></navigation-bar>
-  <guide-fab />
-<scroll-view class="page-body" scroll-y>
-  <view class="section">
-    <view class="section-title">
-      <text>固定项目</text>
-      <view wx:if="{{isAdmin}}" class="hint">拖动左侧按钮可调整项目顺序</view>
+<guide-fab />
+<scroll-view class="page-body tasks-page" scroll-y>
+
+  <!-- ====== 模块一：积分项目 ====== -->
+  <view class="task-module">
+    <view class="module-head">
+      <view class="module-accent accent-mint"></view>
+      <view class="module-text">
+        <text class="module-title">积分项目</text>
+        <text class="module-desc">小朋友每日打卡项，完成得 1~5 分</text>
+      </view>
     </view>
 
-    <!-- 管理员：可拖拽排序（仅拖动左侧按钮触发） -->
-    <view wx:if="{{isAdmin}}" class="drag-area">
-      <view
-        wx:for="{{fixedTasks}}"
-        wx:key="id"
-        class="drag-item {{draggingId === item.id ? 'dragging' : ''}}"
-        style="transform: {{item.id === draggingId ? 'translateY(' + dragTranslateY + 'px) scale(1.03)' : (itemShifts[index] ? 'translateY(' + itemShifts[index] + 'px)' : 'none')}};"
-      >
+    <view class="module-card">
+      <!-- 管理员：可拖拽排序（仅左侧手柄触发） -->
+      <view wx:if="{{isAdmin}}" class="drag-area">
         <view
-          class="drag-handle"
-          data-index="{{index}}"
-          data-taskid="{{item.id}}"
-          catchtouchstart="onHandleTouchStart"
-          catchtouchmove="onHandleTouchMove"
-          catchtouchend="onHandleTouchEnd"
+          wx:for="{{fixedTasks}}"
+          wx:key="id"
+          class="drag-item {{draggingId === item.id ? 'dragging' : ''}}"
+          style="transform: {{item.id === draggingId ? 'translateY(' + dragTranslateY + 'px) scale(1.03)' : (itemShifts[index] ? 'translateY(' + itemShifts[index] + 'px)' : 'none')}};"
         >
-          <view class="icon icon-drag"></view>
+          <view
+            class="drag-handle"
+            data-index="{{index}}"
+            data-taskid="{{item.id}}"
+            catchtouchstart="onHandleTouchStart"
+            catchtouchmove="onHandleTouchMove"
+            catchtouchend="onHandleTouchEnd"
+          >
+            <view class="icon icon-drag"></view>
+          </view>
+          <text class="drag-name">{{item.name}}</text>
+          <!-- 分值 stepper -->
+          <view class="stepper">
+            <view class="stepper-btn minus {{item._sv <= item._min ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="fixed" data-delta="{{-1}}">−</view>
+            <view class="stepper-val">{{item._sv}}</view>
+            <view class="stepper-btn plus {{item._sv >= item._max ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="fixed" data-delta="{{1}}">+</view>
+          </view>
+          <switch class="drag-switch" checked="{{item.enabled}}" bindchange="toggleFixed" data-taskid="{{item.id}}" />
         </view>
-        <text class="drag-name">{{item.name}}</text>
-        <switch checked="{{item.enabled}}" bindchange="toggleFixed" data-taskid="{{item.id}}" />
+        <!-- 拖拽目标占位虚线框 -->
+        <view class="drop-placeholder" wx:if="{{dropIndex >= 0}}" style="top: {{placeholderTop}}px;"></view>
       </view>
-      <!-- 拖拽目标占位虚线框 -->
-      <view class="drop-placeholder" wx:if="{{dropIndex >= 0}}" style="top: {{placeholderTop}}px;"></view>
-    </view>
 
-    <!-- 普通用户：只读列表 -->
-    <block wx:if="{{!isAdmin}}">
-      <view wx:for="{{fixedTasks}}" wx:key="id" class="task-row">
-        <text>{{item.name}}</text>
-        <text class="status">{{item.enabled ? '已启用' : '已停用'}}</text>
+      <!-- 非管理员：只读固定项目列表 -->
+      <block wx:if="{{!isAdmin}}">
+        <view wx:for="{{fixedTasks}}" wx:key="id" class="task-ro">
+          <text>{{item.name}}</text>
+          <view class="task-ro-right">
+            <text class="task-points">{{item._sv}}分</text>
+            <text class="task-status">{{item.enabled ? '已启用' : '已停用'}}</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 自定义项目（积分项目模块内） -->
+      <view class="card-divider" wx:if="{{customTasks.length || !isSpectator}}"></view>
+
+      <block wx:for="{{customTasks}}" wx:key="id">
+        <view class="task-row-editable">
+          <text wx:if="{{item.icon}}" class="task-icon">{{item.icon}}</text>
+          <text class="task-name">{{item.name}}</text>
+          <view class="task-row-actions">
+            <block wx:if="{{isAdmin}}">
+              <view class="stepper">
+                <view class="stepper-btn minus {{item._sv <= item._min ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="custom" data-delta="{{-1}}">−</view>
+                <view class="stepper-val">{{item._sv}}</view>
+                <view class="stepper-btn plus {{item._sv >= item._max ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="custom" data-delta="{{1}}">+</view>
+              </view>
+            </block>
+            <text wx:else class="task-points">{{item._sv}}分</text>
+            <view wx:if="{{!isSpectator}}" class="task-del" bindtap="removeCustom" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 新增自定义项目输入行 -->
+      <view wx:if="{{!isSpectator}}" class="add-row">
+        <input class="text-input" placeholder="新增自定义项目" value="{{newTaskName}}" bindinput="onInputName" />
+        <view class="add-btn" bindtap="addTask">添加</view>
       </view>
-    </block>
+    </view>
   </view>
 
-  <view class="section">
-    <view class="section-title">自定义项目 ({{remaining}} / 20)</view>
-    <view wx:if="{{!isSpectator}}" class="add-row">
-      <input class="text-input" placeholder="新增自定义项目" value="{{newTaskName}}" bindinput="onInputName" />
-      <view class="add-btn" bindtap="addTask">添加</view>
+  <!-- ====== 模块二：加分项 ====== -->
+  <view class="task-module">
+    <view class="module-head">
+      <view class="module-accent accent-peach"></view>
+      <view class="module-text">
+        <text class="module-title">加分项</text>
+        <text class="module-desc">额外表现好的行为，完成加 1~5 分</text>
+      </view>
     </view>
 
-    <block wx:for="{{customTasks}}" wx:key="id">
-      <view class="task-row">
-        <text>{{item.name}}</text>
-        <view class="reward-actions">
-          <view wx:if="{{!isSpectator}}" class="task-del" bindtap="removeTask" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+    <view class="module-card">
+      <block wx:for="{{bonusTasks}}" wx:key="id">
+        <view class="task-row-editable">
+          <text wx:if="{{item.icon}}" class="task-icon">{{item.icon}}</text>
+          <text class="task-name">{{item.name}}</text>
+          <view class="task-row-actions">
+            <block wx:if="{{isAdmin}}">
+              <view class="stepper">
+                <view class="stepper-btn minus {{item._sv <= item._min ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="bonus" data-delta="{{-1}}">−</view>
+                <view class="stepper-val">{{item._sv}}</view>
+                <view class="stepper-btn plus {{item._sv >= item._max ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="bonus" data-delta="{{1}}">+</view>
+              </view>
+            </block>
+            <text wx:else class="task-points">+{{item._sv}}分</text>
+            <view wx:if="{{!isSpectator}}" class="task-del" bindtap="removeBonus" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+          </view>
         </view>
+      </block>
+
+      <!-- 新增加分项 -->
+      <view wx:if="{{!isSpectator}}" class="add-row">
+        <input class="text-input" placeholder="新增加分项" value="{{newBonusName}}" bindinput="onInputBonusName" />
+        <view class="add-btn" bindtap="addBonus">添加</view>
       </view>
-    </block>
+
+      <view wx:if="{{bonusTasks.length === 0 && isSpectator}}" class="empty-hint">暂无加分项</view>
+    </view>
   </view>
+
+  <!-- ====== 模块三：减分项 ====== -->
+  <view class="task-module">
+    <view class="module-head">
+      <view class="module-accent accent-coral"></view>
+      <view class="module-text">
+        <text class="module-title">减分项</text>
+        <text class="module-desc">需提醒的行为，完成扣 1~5 分</text>
+      </view>
+    </view>
+
+    <view class="module-card">
+      <block wx:for="{{penaltyTasks}}" wx:key="id">
+        <view class="task-row-editable penalty">
+          <text wx:if="{{item.icon}}" class="task-icon">{{item.icon}}</text>
+          <text class="task-name">{{item.name}}</text>
+          <view class="task-row-actions">
+            <block wx:if="{{isAdmin}}">
+              <view class="stepper penalty">
+                <view class="stepper-btn minus {{item._sv <= item._min ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="penalty" data-delta="{{-1}}">−</view>
+                <view class="stepper-val">{{item._sv}}</view>
+                <view class="stepper-btn plus {{item._sv >= item._max ? 'disabled' : ''}}" bindtap="onStepperChange" data-taskid="{{item.id}}" data-type="penalty" data-delta="{{1}}">+</view>
+              </view>
+            </block>
+            <text wx:else class="task-points penalty">{{item._sv}}分</text>
+            <view wx:if="{{!isSpectator}}" class="task-del" bindtap="removePenalty" data-taskid="{{item.id}}"><view class="icon icon-times"></view></view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 新增减分项 -->
+      <view wx:if="{{!isSpectator}}" class="add-row">
+        <input class="text-input" placeholder="新增减分项" value="{{newPenaltyName}}" bindinput="onInputPenaltyName" />
+        <view class="add-btn penalty-btn" bindtap="addPenalty">添加</view>
+      </view>
+
+      <view wx:if="{{penaltyTasks.length === 0 && isSpectator}}" class="empty-hint">暂无减分项</view>
+    </view>
+  </view>
+
 </scroll-view>

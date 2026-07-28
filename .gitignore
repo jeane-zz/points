@@ -15,3 +15,7 @@ Thumbs.db
 # local env / secrets (keep templates, ignore real values)
 .env
 .env.local
+
+# personal documents
+.resume/
+.resume_副本/

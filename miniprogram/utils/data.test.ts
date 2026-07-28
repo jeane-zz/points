@@ -14,6 +14,7 @@ import {
   resetFamilyState,
   formatDate,
   getWeekStart,
+  todayCST,
   addBonusTask,
   removeBonusTask,
   getBonusTasks,
@@ -26,6 +27,20 @@ import {
   getCustomTasks,
   computeTaskBreakdown,
   DailyRecord,
+  defaultPoints,
+  inRange,
+  clampPoints,
+  POSITIVE_RANGE,
+  PENALTY_RANGE,
+  DEFAULT_POINTS,
+  getFixedPoints,
+  setFixedPoints,
+  buildSnapshot,
+  computeScore,
+  computeBonusPenaltyStats,
+  TaskSnapshot,
+  ConfigShape,
+  mergeConfigPatch,
 } from './data'
 
 describe('鼓励话术', () => {
@@ -121,6 +136,25 @@ describe('日期工具', () => {
   it('getWeekStart 与 checkin 一致（周一为起点）', () => {
     expect(getWeekStart(new Date(2024, 0, 14))).toBe('2024-01-08')
     expect(getWeekStart(new Date(2024, 0, 1))).toBe('2024-01-01')
+  })
+})
+
+describe('时区归日（R9/E5）', () => {
+  it('非东八区设备的 UTC 瞬时也能正确归到东八区日期', () => {
+    // 2026-07-28T20:00:00Z → 东八区 2026-07-29 04:00 → 应归 2026-07-29
+    expect(formatDate(new Date('2026-07-28T20:00:00Z'))).toBe('2026-07-29')
+    // 2026-07-28T15:00:00Z → 东八区 2026-07-28 23:00 → 仍归 2026-07-28
+    expect(formatDate(new Date('2026-07-28T15:00:00Z'))).toBe('2026-07-28')
+  })
+
+  it('todayCST 返回 YYYY-MM-DD 且落在合理范围', () => {
+    const t = todayCST()
+    expect(t).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('getWeekStart 对东八区跨日边界仍从周一开始', () => {
+    // 2026-07-28T20:00:00Z 归为 2026-07-29（周三），其周一应为 2026-07-27
+    expect(getWeekStart(new Date('2026-07-28T20:00:00Z'))).toBe('2026-07-27')
   })
 })
 
@@ -267,5 +301,201 @@ describe('统计明细包含已删除/历史项', () => {
     expect(row).toBeTruthy()
     expect(row!.name).toBe('睡前阅读')
     expect(row!.completed).toBe(1)
+  })
+})
+
+describe('分值区间与默认值（R1/R2）', () => {
+  it('DEFAULT_POINTS 与区间常量正确', () => {
+    expect(DEFAULT_POINTS).toEqual({ fixed: 1, bonus: 1, custom: 1, penalty: -1 })
+    expect(POSITIVE_RANGE).toEqual({ min: 1, max: 5 })
+    expect(PENALTY_RANGE).toEqual({ min: -5, max: -1 })
+  })
+
+  it('defaultPoints 按类型回退', () => {
+    expect(defaultPoints('fixed')).toBe(1)
+    expect(defaultPoints('bonus')).toBe(1)
+    expect(defaultPoints('custom')).toBe(1)
+    expect(defaultPoints('penalty')).toBe(-1)
+  })
+
+  it('inRange 区分正/负类型区间', () => {
+    expect(inRange('fixed', 1)).toBe(true)
+    expect(inRange('fixed', 5)).toBe(true)
+    expect(inRange('fixed', 0)).toBe(false)
+    expect(inRange('fixed', 6)).toBe(false)
+    expect(inRange('fixed', 2.5)).toBe(false)
+    expect(inRange('penalty', -5)).toBe(true)
+    expect(inRange('penalty', -1)).toBe(true)
+    expect(inRange('penalty', 0)).toBe(false)
+    expect(inRange('penalty', -6)).toBe(false)
+  })
+
+  it('clampPoints 越界抛 RangeError，边界内返回整数', () => {
+    expect(clampPoints('fixed', 3)).toBe(3)
+    expect(clampPoints('fixed', 3.6)).toBe(4)
+    expect(() => clampPoints('fixed', 0)).toThrow(RangeError)
+    expect(() => clampPoints('fixed', 9)).toThrow(RangeError)
+    expect(() => clampPoints('penalty', 1)).toThrow(RangeError)
+    expect(clampPoints('penalty', -3)).toBe(-3)
+  })
+
+  it('新增加分/减分/自定义项带默认 points', () => {
+    const uid = 'pt_seed_user'
+    addBonusTask(uid, '加分种子')
+    addPenaltyTask(uid, '减分种子')
+    addCustomTask(uid, '自定义种子')
+    expect(getBonusTasks(uid).find((t) => t.name === '加分种子')!.points).toBe(1)
+    expect(getPenaltyTasks(uid).find((t) => t.name === '减分种子')!.points).toBe(-1)
+    expect(getCustomTasks(uid).find((t) => t.name === '自定义种子')!.points).toBe(1)
+  })
+
+  it('固定项分值：未覆盖回退默认 1，覆盖后走 fixedTaskPoints（R2）', () => {
+    const uid = 'pt_fixed_user'
+    expect(getFixedPoints(uid, 'wake')).toBe(1)
+    setFixedPoints(uid, 'wake', 3)
+    expect(getFixedPoints(uid, 'wake')).toBe(3)
+    // 越界应抛错（不污染缓存）
+    expect(() => setFixedPoints(uid, 'wake', 9)).toThrow(RangeError)
+    expect(getFixedPoints(uid, 'wake')).toBe(3)
+    // 其他固定项不受影响
+    expect(getFixedPoints(uid, 'sleep')).toBe(1)
+  })
+})
+
+describe('打卡快照与统一计分（R3/R4）', () => {
+  const uid = 'snap_user'
+  const snap = (id: string, name: string, type: any, points?: number): TaskSnapshot => ({ id, name, type, points })
+
+  it('buildSnapshot 仅取历史所需字段', () => {
+    const s = buildSnapshot({ id: 'wake', name: '按时起床', type: 'fixed', enabled: true, icon: '⏰', points: 2 })
+    expect(s).toEqual({ id: 'wake', name: '按时起床', icon: '⏰', type: 'fixed', points: 2 })
+  })
+
+  it('computeScore 优先按快照 points 求和（与 completedTaskIds 不一致也不影响）', () => {
+    const rec: DailyRecord = {
+      userId: uid,
+      date: '2026-07-28',
+      completedTaskIds: ['wake'],
+      completedTaskSnapshots: [snap('wake', '按时起床', 'fixed', 3), snap('penalty_tantrum', '发脾气', 'penalty', -2)],
+      mealStatus: {},
+    }
+    // 快照求和：3 + (-2) = 1，与 completedTaskIds 数量无关
+    expect(computeScore(rec)).toBe(1)
+  })
+
+  it('computeScore 无快照时按 id 解析 points 兜底', () => {
+    addBonusTask(uid, '额外阅读半小时')
+    const t = getBonusTasks(uid).find((x) => x.name === '额外阅读半小时')!
+    const rec: DailyRecord = { userId: uid, date: '2026-07-28', completedTaskIds: [t.id], mealStatus: {} }
+    expect(computeScore(rec)).toBe(1) // bonus 默认 1
+  })
+
+  it('computeBonusPenaltyStats 按快照 points 拆分加/减（R3）', () => {
+    const rec: DailyRecord = {
+      userId: uid,
+      date: '2026-07-28',
+      completedTaskIds: [],
+      completedTaskSnapshots: [
+        snap('wake', '按时起床', 'fixed', 2),
+        snap('bonus_help', '帮忙', 'bonus', 1),
+        snap('penalty_tantrum', '发脾气', 'penalty', -3),
+      ],
+      mealStatus: {},
+    }
+    const stats = computeBonusPenaltyStats([rec], uid, '2026-07-28')
+    expect(stats.daily.bonus).toBe(3) // 2 + 1
+    expect(stats.daily.penalty).toBe(3) // |-3|
+  })
+})
+
+describe('配置并发合并 mergeConfigPatch（R6）', () => {
+  const base: ConfigShape = {
+    users: [
+      { id: 'u1', name: '宝贝' },
+      { id: 'u2', name: '哥哥' },
+    ],
+    customTasks: {},
+    bonusTasks: { u1: [{ id: 'b1', name: '早起', type: 'bonus', enabled: true }] },
+    penaltyTasks: {},
+    disabledFixedTasks: {},
+    fixedTaskOrder: {},
+    fixedTaskPoints: { u1: { school: 2 } },
+    holidayRules: [],
+    reminder: { enabled: true, time: '20:30' },
+    rewards: [],
+    rewardsEnabled: false,
+    budgetPlan: { enabled: false, allocations: { cash: 30, thing: 40, fun: 30 } },
+    version: 5,
+  }
+
+  it('users 按 id 合并：同名覆盖、新增追加、保留未改项', () => {
+    const patch: Partial<ConfigShape> = {
+      users: [
+        { id: 'u2', name: '哥哥改名' },
+        { id: 'u3', name: '妹妹' },
+      ],
+    }
+    const m = mergeConfigPatch(base, patch)
+    expect(m.users).toHaveLength(3)
+    expect(m.users.find((u) => u.id === 'u2')!.name).toBe('哥哥改名')
+    expect(m.users.find((u) => u.id === 'u3')!.name).toBe('妹妹')
+    expect(m.users.find((u) => u.id === 'u1')!.name).toBe('宝贝')
+  })
+
+  it('*Tasks 数组按 id 合并，不丢对方项', () => {
+    const patch: Partial<ConfigShape> = {
+      bonusTasks: { u1: [{ id: 'b2', name: '练琴', type: 'bonus', enabled: true }] },
+    }
+    const m = mergeConfigPatch(base, patch)
+    expect(m.bonusTasks.u1).toHaveLength(2)
+    expect(m.bonusTasks.u1.map((t) => t.id).sort()).toEqual(['b1', 'b2'])
+  })
+
+  it('fixedTaskPoints 按 userId->taskId 合并', () => {
+    const patch: Partial<ConfigShape> = { fixedTaskPoints: { u1: { school: 3, read: 4 } } }
+    const m = mergeConfigPatch(base, patch)
+    expect(m.fixedTaskPoints.u1.school).toBe(3)
+    expect(m.fixedTaskPoints.u1.read).toBe(4)
+  })
+
+  it('其余字段浅覆盖，且 version 不被 patch 覆盖（由云端维护）', () => {
+    const patch: Partial<ConfigShape> = {
+      rewardsEnabled: true,
+      reminder: { enabled: false, time: '21:00' },
+      version: 99,
+    }
+    const m = mergeConfigPatch(base, patch)
+    expect(m.rewardsEnabled).toBe(true)
+    expect(m.reminder.time).toBe('21:00')
+    expect(m.version).toBe(5)
+  })
+})
+
+describe('时区统一 todayCST / getWeekStart（R9/E5）', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('非东八区设备的当前时刻归到东八区日期（当地 23:30 美东 = CST 次日）', () => {
+    // 美东夏令时 UTC-4：当地 2026-07-28 23:30 -> UTC 2026-07-29 03:30 -> +8h = 2026-07-29 CST
+    const epoch = Date.UTC(2026, 6, 29, 3, 30, 0)
+    jest.useFakeTimers().setSystemTime(new Date(epoch))
+    expect(todayCST()).toBe('2026-07-29')
+  })
+
+  it('东八区午夜边界：当地 00:30 -> CST 同日', () => {
+    // UTC = 2026-07-28 16:30 -> +8h = 2026-07-29 00:30 CST（即 CST 7/29 凌晨）
+    const epoch = Date.UTC(2026, 6, 28, 16, 30, 0)
+    jest.useFakeTimers().setSystemTime(new Date(epoch))
+    expect(todayCST()).toBe('2026-07-29')
+  })
+
+  it('getWeekStart 周日起点回退到本周一（UTC 安全，无关设备时区）', () => {
+    // 2026-07-26 为周日 -> 周一 2026-07-20
+    expect(getWeekStart('2026-07-26')).toBe('2026-07-20')
+    // 2026-07-27 为周一 -> 同日
+    expect(getWeekStart('2026-07-27')).toBe('2026-07-27')
+    // 2026-07-29 为周三 -> 周一 2026-07-27
+    expect(getWeekStart('2026-07-29')).toBe('2026-07-27')
   })
 })

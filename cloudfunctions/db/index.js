@@ -577,6 +577,8 @@ async function initCollections() {
   return ok({ created: ['spectators'], indexed: ['openid', 'familyId', 'openid+familyId'] })
 }
 
+const DEFAULT_BUDGET_PLAN = { enabled: false, allocations: { cash: 30, thing: 40, fun: 30 } }
+
 async function createFamily(openid, nickname) {
   // 生成不重复邀请码
   let inviteCode = ''
@@ -613,6 +615,8 @@ async function createFamily(openid, nickname) {
       reminder: { enabled: true, time: '20:30' },
       rewards: [],
       rewardsEnabled: false,
+      budgetPlan: DEFAULT_BUDGET_PLAN, // R2/D1：补默认预算计划，避免历史数据缺字段
+      version: 0, // R6：乐观锁初始版本
     },
   })
   return ok({ familyId, inviteCode, role: 'admin' })
@@ -797,17 +801,81 @@ async function rejectJoin(member, targetOpenid) {
 
 const ADMIN_ONLY_FIELDS = ['users', 'bonusTasks', 'penaltyTasks', 'disabledFixedTasks', 'fixedTaskOrder', 'holidayRules', 'reminder', 'rewards', 'rewardsEnabled']
 
-// 保存家庭配置：仅成员可写；admin 专属字段对非 admin 忽略（沿用既有越权忽略逻辑）
-async function saveConfig(access, patch) {
+// 并发合并（R6）：base=云端最新，patch=本人改动。
+// users 按 id 合并、*Tasks 按 id 合并、fixedTaskPoints 按 userId->taskId 合并，其余字段浅覆盖。
+function mergeConfigPatch(base, patch) {
+  const merged = Object.assign({}, base)
+  const mergeById = (a, b) => {
+    const map = {}
+    ;(a || []).forEach((x) => { map[x.id] = x })
+    ;(b || []).forEach((x) => { map[x.id] = x })
+    return Object.keys(map).map((k) => map[k])
+  }
+  const mergeTasksMap = (a, b) => {
+    const out = {}
+    Object.keys(Object.assign({}, a, b)).forEach((uid) => {
+      out[uid] = mergeById(a && a[uid], b && b[uid])
+    })
+    return out
+  }
+  const mergeFixed = (a, b) => {
+    const out = {}
+    Object.keys(Object.assign({}, a, b)).forEach((uid) => {
+      out[uid] = Object.assign({}, a && a[uid], b && b[uid])
+    })
+    return out
+  }
+  if (patch.users) merged.users = mergeById(base.users, patch.users)
+  if (patch.customTasks) merged.customTasks = mergeTasksMap(base.customTasks, patch.customTasks)
+  if (patch.bonusTasks) merged.bonusTasks = mergeTasksMap(base.bonusTasks, patch.bonusTasks)
+  if (patch.penaltyTasks) merged.penaltyTasks = mergeTasksMap(base.penaltyTasks, patch.penaltyTasks)
+  if (patch.fixedTaskPoints) merged.fixedTaskPoints = mergeFixed(base.fixedTaskPoints, patch.fixedTaskPoints)
+  const REST = ['disabledFixedTasks', 'fixedTaskOrder', 'holidayRules', 'reminder', 'rewards', 'rewardsEnabled', 'budgetPlan']
+  REST.forEach((k) => { if (patch[k] !== undefined) merged[k] = patch[k] })
+  return merged
+}
+
+// 保存家庭配置（R6 乐观锁）：仅成员可写。
+// R10：非 admin 提交 ADMIN_ONLY_FIELDS 时显式报错并列出被忽略字段，不再静默丢弃。
+// 用 version 字段做乐观锁；客户端版本落后（他人已改）则合并双方改动后重试，上限 3 次，确保不丢改动。
+async function saveConfig(access, patch, clientVersion) {
   if (!patch || typeof patch !== 'object') return fail('缺少 patch')
+  // R10：收集越权字段，显式返回错误而非静默忽略
+  if (access.role !== 'admin') {
+    const ignored = Object.keys(patch).filter((key) => ADMIN_ONLY_FIELDS.indexOf(key) >= 0)
+    if (ignored.length) {
+      return { ok: false, error: '包含越权字段', ignored }
+    }
+  }
   const data = {}
   Object.keys(patch).forEach((key) => {
-    if (access.role !== 'admin' && ADMIN_ONLY_FIELDS.indexOf(key) >= 0) return // 越权字段忽略
+    if (access.role !== 'admin' && ADMIN_ONLY_FIELDS.indexOf(key) >= 0) return // 越权字段（防御，正常不会到这）
     data[key] = patch[key]
   })
+  delete data.version // version 由云端维护，不接收客户端赋值
   if (!Object.keys(data).length) return fail('无可写字段')
-  await db.collection('familyConfig').doc(access.member.familyId).update({ data })
-  return ok({ updated: true })
+
+  const familyId = access.member.familyId
+  const docRef = db.collection('familyConfig').doc(familyId)
+  let cur = ((await docRef.get().catch(() => ({ data: null }))).data) || { version: 0 }
+  const clientVer = typeof clientVersion === 'number' ? clientVersion : (cur.version || 0)
+  let expect = clientVer
+  const MAX = 3
+  for (let attempt = 0; attempt < MAX; attempt += 1) {
+    const stale = (cur.version || 0) !== clientVer // 云端已有他人改动，需合并
+    const toWrite = stale ? mergeConfigPatch(cur, data) : data
+    const res = await docRef.where({ _id: familyId, version: expect }).update({
+      data: Object.assign({}, toWrite, { version: _.inc(1) }),
+    })
+    if (res.stats && res.stats.updated === 1) {
+      return ok({ updated: true, version: expect + 1, merged: stale })
+    }
+    // 冲突：刷新为最新版本重试
+    const refreshed = await docRef.get().catch(() => ({ data: cur }))
+    cur = (refreshed && refreshed.data) || cur
+    expect = cur.version || 0
+  }
+  return fail('并发写入冲突，请稍后重试')
 }
 
 // 修改家庭名称（仅管理员），写入 families 文档（供切换器/「围观中」横幅展示）
@@ -827,9 +895,14 @@ async function getRecords(familyId, userId, start, end) {
   return res.data
 }
 
-// 计算一条记录中 completedTaskIds 的净得分
-function computeRecordScore(taskIds) {
-  return (taskIds || []).reduce((sum, id) => sum + scoreOfId(id), 0)
+// 计算一条记录净得分（R3）：优先按 completedTaskSnapshots.points 求和；
+// 无快照（历史/旧端）回退按 completedTaskIds 逐 id 用 scoreOfId 兼容。
+function computeRecordScore(record) {
+  const snaps = record && record.completedTaskSnapshots
+  if (Array.isArray(snaps) && snaps.length) {
+    return snaps.reduce((sum, s) => sum + (typeof s.points === 'number' ? s.points : 0), 0)
+  }
+  return (record.completedTaskIds || []).reduce((sum, id) => sum + scoreOfId(id), 0)
 }
 
 // 获取当前月份标识，如 "2026-07"
@@ -852,7 +925,7 @@ async function updateMonthlyScore(familyId, userId, oid) {
     .limit(400)
     .get()
 
-  const monthlyScore = res.data.reduce((sum, r) => sum + computeRecordScore(r.completedTaskIds), 0)
+  const monthlyScore = res.data.reduce((sum, r) => sum + computeRecordScore(r), 0)
   await db.collection('members').doc(oid).update({
     data: { monthlyScore, monthlyKey: key }
   })
@@ -864,8 +937,8 @@ async function saveRecord(familyId, record, oid) {
 
   // 查询旧记录以计算积分变化量
   const oldDoc = await db.collection('records').doc(id).get().catch(() => null)
-  const oldScore = oldDoc && oldDoc.data ? computeRecordScore(oldDoc.data.completedTaskIds) : 0
-  const newScore = computeRecordScore(newTaskIds)
+  const oldScore = oldDoc && oldDoc.data ? computeRecordScore(oldDoc.data) : 0
+  const newScore = computeRecordScore(record)
   const delta = newScore - oldScore
 
   // 保存记录
@@ -875,6 +948,7 @@ async function saveRecord(familyId, record, oid) {
       userId: record.userId,
       date: record.date,
       completedTaskIds: newTaskIds,
+      completedTaskSnapshots: Array.isArray(record.completedTaskSnapshots) ? record.completedTaskSnapshots : [],
       mealStatus: record.mealStatus || {},
     },
   })
@@ -906,9 +980,17 @@ async function saveMenu(familyId, menu) {
 
 // ---------- 积分兑换：钱包余额 + 兑换流水 ----------
 
-// 单项计分：penalty_ 前缀 -1，其余 +1（与前端 scoreOf 保持一致）
+// 单项计分（旧逻辑，仅作历史兼容回退）：penalty_ 前缀 -1，其余 +1。
+// @deprecated R3 起统一改用 scoreOfSnapshot 按快照 points 计分；此函数仅兜底无快照的旧记录。
 function scoreOfId(id) {
   return id.indexOf('penalty_') === 0 ? -1 : 1
+}
+
+// 统一计分（R3）：读任务快照 points。points 已含正负号（penalty 为负，其余为正）。
+function scoreOfSnapshot(snap) {
+  const p = snap && snap.points
+  if (typeof p === 'number' && isFinite(p)) return p
+  return 0 // 无 points 的异常快照按 0 兜底，避免污染总分
 }
 
 // 累计获得净分：分页拉全量记录求和（单次 limit 100，循环到取尽）
@@ -918,12 +1000,12 @@ async function sumEarned(familyId, userId) {
   for (;;) {
     const res = await db.collection('records')
       .where({ familyId, userId })
-      .field({ completedTaskIds: true })
+      .field({ completedTaskIds: true, completedTaskSnapshots: true })
       .skip(skip)
       .limit(100)
       .get()
     res.data.forEach((r) => {
-      (r.completedTaskIds || []).forEach((id) => { earned += scoreOfId(id) })
+      earned += computeRecordScore(r)
     })
     if (res.data.length < 100) break
     skip += 100
@@ -987,10 +1069,10 @@ async function computeMonthlyEarned(familyId, userId) {
   const monthEnd = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
   const res = await db.collection('records')
     .where({ familyId, userId, date: _.gte(monthStart).and(_.lte(monthEnd)) })
-    .field({ completedTaskIds: true })
+    .field({ completedTaskIds: true, completedTaskSnapshots: true })
     .limit(400)
     .get()
-  return res.data.reduce((sum, r) => sum + computeRecordScore(r.completedTaskIds), 0)
+  return res.data.reduce((sum, r) => sum + computeRecordScore(r), 0)
 }
 
 // 全量重算用户积分（用于数据修复），写入 member 并返回结果
@@ -1154,7 +1236,7 @@ exports.main = async (event) => {
       if (action === 'getRedemptions') return ok(await getRedemptions(targetFamilyId, event.userId))
       // 写（仅家庭成员）
       if (access.kind !== 'member') return fail('仅家庭成员可操作')
-      if (action === 'saveConfig') return await saveConfig(access, event.patch)
+      if (action === 'saveConfig') return await saveConfig(access, event.patch, event.version)
       if (action === 'saveRecord') return await saveRecord(targetFamilyId, event.record, member._id)
       if (action === 'saveMenu') return await saveMenu(targetFamilyId, event.menu)
       if (action === 'redeem') return await redeem(access, event.userId, event.reward)

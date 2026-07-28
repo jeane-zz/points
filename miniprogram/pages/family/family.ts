@@ -1,4 +1,4 @@
-import { createFamily, loadConfig, migrateLocalToCloud, requestJoin, getHomeState, getSpectating, isConfigReady } from '../../utils/data'
+import { createFamily, loadConfig, requestJoin, getHomeState, getSpectating, isConfigReady } from '../../utils/data'
 import { reportError } from '../../utils/error'
 
 Page({
@@ -45,14 +45,6 @@ Page({
     this.setData({ creating: true })
     try {
       const res = await createFamily(this.data.nickname)
-      // 升级用户：把旧本地历史数据一次性迁到云端（失败不阻塞进入）
-      wx.showLoading({ title: '迁移数据中' })
-      try {
-        await migrateLocalToCloud()
-      } catch (e) {
-        reportError(e)
-      }
-      wx.hideLoading()
       this.setData({ inviteCode: res.inviteCode })
     } catch (e) {
       reportError(e)

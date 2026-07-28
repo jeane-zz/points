@@ -4,6 +4,7 @@
     "noImplicitAny": true,
     "module": "CommonJS",
     "target": "ES2019",
+    "useDefineForClassFields": false,
     "allowJs": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,

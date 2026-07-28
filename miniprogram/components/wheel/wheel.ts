@@ -25,6 +25,11 @@ Component({
       type: Boolean,
       value: false,
     },
+    // 预设目标扇区下标，≥0 时转盘停在此扇区；-1 时随机（默认）
+    nextIndex: {
+      type: Number,
+      value: -1,
+    },
   },
 
   data: {
@@ -77,9 +82,22 @@ Component({
       const n = (this.data.slices || []).length
       if (!n) return
 
-      // 随机 5~7 整圈 + 随机偏移，保证每次落点不可预测（幸运大转盘）
-      const turns = 5 + Math.floor(Math.random() * 3)
-      const extra = Math.random() * 360
+      let turns = 5 + Math.floor(Math.random() * 3)
+      let extra: number = Math.random() * 360
+
+      // 当指定了 nextIndex，计算精确落到该扇区的转角
+      if (this.data.nextIndex >= 0) {
+        const seg = 360 / n
+        // 目标扇区中心角度（通过 aTop 公式反推）
+        const aTop = this.data.nextIndex * seg + seg / 2
+        const baseAngle = (360 - aTop) % 360
+        const currentMod = ((this.data.rotation % 360) + 360) % 360
+        extra = ((baseAngle - currentMod) + 360) % 360
+        // 扇区内微偏移，避免每次都停在正中心
+        extra += (Math.random() - 0.5) * seg * 0.6
+        extra = ((extra % 360) + 360) % 360
+      }
+
       const rotation = this.data.rotation + turns * 360 + extra
 
       this.setData({ spinning: true, rotation })

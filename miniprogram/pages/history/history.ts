@@ -1,4 +1,4 @@
-import { getCurrentUserId, fetchDailyRecord, saveDailyRecord, formatDate, getActiveTasks, getDateRange, getFamilyId, isConfigReady, isSpectator, resolveTaskById, DailyRecord, Task } from '../../utils/data'
+import { getCurrentUserId, fetchDailyRecord, saveDailyRecord, formatDate, getActiveTasks, getDateRange, getFamilyId, isConfigReady, isSpectator, resolveTaskById, buildSnapshot, defaultPoints, DailyRecord, Task, TaskSnapshot } from '../../utils/data'
 import { reportError } from '../../utils/error'
 
 interface HistoryTask extends Task {
@@ -49,22 +49,53 @@ Page({
   },
 
   // 依据缓存的 dayRecord 重建任务完成态（纯本地）
+  // 优先以 completedTaskSnapshots 展示当时名称/图标/分值（R4/R5）：改名、删建后仍可读；
+  // 兼容无快照的旧记录，回退 resolveTaskById。
   renderTasks() {
     const userId = getCurrentUserId()
     const record = this.dayRecord
-    const completed = new Set(record ? record.completedTaskIds : [])
-    const activeList: HistoryTask[] = getActiveTasks(userId, this.data.currentDate).map((task) => ({
-      ...task,
-      completed: completed.has(task.id),
-    }))
-    // 已删除/已停用的项目若当天曾完成，仍按 id 还原名称展示，确保历史记录不丢
+    const completedIds = new Set(record ? record.completedTaskIds : [])
+    const snaps = record && Array.isArray(record.completedTaskSnapshots) ? record.completedTaskSnapshots : []
+    const snapById = new Map<string, TaskSnapshot>()
+    snaps.forEach((s) => snapById.set(s.id, s))
+
+    // 当前启用任务：完成态以 completedTaskIds 为准；若当天写有快照，优先用快照当时的名称/图标/分值展示
+    const activeList: HistoryTask[] = getActiveTasks(userId, this.data.currentDate).map((task) => {
+      const snap = snapById.get(task.id)
+      return {
+        ...task,
+        name: snap ? snap.name : task.name,
+        icon: snap ? snap.icon : task.icon,
+        points: snap && typeof snap.points === 'number' ? snap.points : task.points,
+        completed: completedIds.has(task.id),
+      }
+    })
+
     const activeIds = new Set(activeList.map((t) => t.id))
     const extra: HistoryTask[] = []
-    completed.forEach((id) => {
-      if (activeIds.has(id)) return
-      const t = resolveTaskById(userId, id)
-      if (t) extra.push({ ...t, completed: true })
-    })
+    if (snaps.length) {
+      // 有快照：以快照还原已完成且已不在当前启用集的项目（改名/删建/停用），确保历史可读
+      snaps.forEach((s) => {
+        if (activeIds.has(s.id) || !completedIds.has(s.id)) return
+        extra.push({
+          id: s.id,
+          name: s.name,
+          icon: s.icon,
+          type: s.type,
+          points: typeof s.points === 'number' ? s.points : defaultPoints(s.type),
+          enabled: false,
+          deleted: true,
+          completed: true,
+        })
+      })
+    } else {
+      // 无快照（迁移前旧记录）：回退 resolveTaskById 还原已完成且已不在启用集的项目
+      completedIds.forEach((id) => {
+        if (activeIds.has(id)) return
+        const t = resolveTaskById(userId, id)
+        if (t) extra.push({ ...t, completed: true })
+      })
+    }
     this.setData({ taskList: [...activeList, ...extra] })
   },
 
@@ -89,6 +120,7 @@ Page({
   },
 
   // 乐观更新：本地先翻 + 重渲染，后台保存，失败回滚（对齐首页，省 2 次网络）
+  // 同步维护 completedTaskSnapshots，保证云函数计分与历史展示一致（R4/R5）
   toggleTask(event: any) {
     // D10 围观只读：禁止修改历史打卡
     if (isSpectator()) return
@@ -104,22 +136,33 @@ Page({
     const wasCompleted = index >= 0
     if (wasCompleted) {
       record.completedTaskIds.splice(index, 1)
+      if (record.completedTaskSnapshots) {
+        record.completedTaskSnapshots = record.completedTaskSnapshots.filter((s) => s.id !== taskId)
+      }
     } else {
       record.completedTaskIds.push(taskId)
+      if (!record.completedTaskSnapshots) record.completedTaskSnapshots = []
+      const t = resolveTaskById(record.userId, taskId)
+      if (t) record.completedTaskSnapshots.push(buildSnapshot(t))
     }
     this.renderTasks()
 
-    saveDailyRecord({
-      userId: record.userId,
-      date: viewDate,
-      completedTaskIds: record.completedTaskIds.slice(),
-      mealStatus: record.mealStatus,
-    }).catch((e) => {
+    saveDailyRecord(record).catch((e) => {
+      // 回滚：恢复完成态与快照
       const i = record.completedTaskIds.indexOf(taskId)
       if (wasCompleted) {
-        if (i < 0) record.completedTaskIds.push(taskId)
+        if (i < 0) {
+          record.completedTaskIds.push(taskId)
+          if (record.completedTaskSnapshots) {
+            const t = resolveTaskById(record.userId, taskId)
+            if (t) record.completedTaskSnapshots.push(buildSnapshot(t))
+          }
+        }
       } else if (i >= 0) {
         record.completedTaskIds.splice(i, 1)
+        if (record.completedTaskSnapshots) {
+          record.completedTaskSnapshots = record.completedTaskSnapshots.filter((s) => s.id !== taskId)
+        }
       }
       this.renderTasks()
       reportError(e)

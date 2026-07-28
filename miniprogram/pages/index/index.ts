@@ -28,7 +28,7 @@ import {
   Task,
   MealStatus,
 } from '../../utils/data'
-import { CHAT_TOPICS } from '../../utils/topics'
+import { CHAT_TOPICS, TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory } from '../../utils/topics'
 import { playEncouragement, playFail, isBgmEnabled, setBgmEnabled, startBgm, stopBgm } from '../../utils/sfx'
 import { reportError } from '../../utils/error'
 
@@ -106,16 +106,21 @@ Page({
     goalCount: 0,
     doneCount: 0,
     ringPercent: 0,
-    // 互动话题（幸运大转盘）：扇区颜色 + 转出结果
+    // 互动话题（幸运大转盘）：扇区颜色 + 转出结果 + 分类
     slices: [] as { color: string }[],
     showTopic: false,
     topic: '',
+    nextIndex: -1,
+    topicCategory: 'chat' as TopicCategory,
+    topicCategories: Object.keys(CATEGORY_META) as TopicCategory[],
   },
 
   onLoad() {
-    // 转盘扇区：每个话题一个颜色，数量即 CHAT_TOPICS 长度
+    // 转盘扇区：根据当前分类的话题数量生成
+    const bag = getTopicBag('chat')
     this.setData({
       slices: CHAT_TOPICS.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
+      nextIndex: bag.next(),
     })
   },
 
@@ -413,10 +418,27 @@ Page({
     wx.navigateTo({ url: '/pages/checkin/checkin' })
   },
 
-  // 幸运大转盘转出结果：展示对应话题
+  // 切换互动话题分类
+  onSwitchTopicCategory(e: WechatMiniprogram.TouchEvent) {
+    const category = e.currentTarget.dataset.category as TopicCategory
+    if (category === this.data.topicCategory) return
+    const bag = getTopicBag(category)
+    const topics = TOPIC_BY_CATEGORY[category]
+    this.setData({
+      topicCategory: category,
+      slices: topics.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
+      showTopic: false,
+      topic: '',
+      nextIndex: bag.next(),
+    })
+  },
+
+  // 幸运大转盘转出结果：展示对应话题，并预取下一个不重复索引
   onTopicResult(event: any) {
     const index = (event.detail.index as number) || 0
-    this.setData({ showTopic: true, topic: CHAT_TOPICS[index] || '' })
+    const topics = TOPIC_BY_CATEGORY[this.data.topicCategory]
+    const bag = getTopicBag(this.data.topicCategory)
+    this.setData({ showTopic: true, topic: topics[index] || '', nextIndex: bag.next() })
   },
 
   // 再次转动：先收起上次结果，转盘中心按钮会触发新一轮旋转

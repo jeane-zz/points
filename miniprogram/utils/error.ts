@@ -45,7 +45,8 @@ export function isAppError(e: unknown): e is AppError {
 // 把任意被 reject/throw 的值归一化为 AppError，保留原始文案。
 export function toAppError(e: unknown): AppError {
   if (isAppError(e)) return e
-  const raw = typeof e === 'string' ? e : (e as { message?: string } | null)?.message || String(e)
+  const msg = e as { message?: string } | null
+  const raw = typeof e === 'string' ? e : (msg != null ? msg.message || String(e) : String(e))
   return makeAppError(classify(raw), raw, e)
 }
 
@@ -85,6 +86,6 @@ export function toastError(e: unknown): void {
 // 记录 + 提示：页面 catch、全局兜底都用它。
 export function reportError(e: unknown): void {
   const ae = toAppError(e)
-  console.error('[app-error]', ae.code, ae.message, ae.cause ?? '')
+  console.error('[app-error]', ae.code, ae.message, ae.cause != null ? ae.cause : '')
   toastError(ae)
 }

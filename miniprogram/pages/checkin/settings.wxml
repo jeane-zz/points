@@ -1,7 +1,8 @@
-<navigation-bar title="打卡设置" back="{{true}}" bind:back="onGoBack" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="家长打卡设置" back="{{true}}" bind:back="onGoBack" color="black" background="#FFF"></navigation-bar>
   <guide-fab />
 
 <view class="settings-page">
+  <view class="settings-note">家长专属打卡，与小朋友积分互不关联，打卡不计入家庭积分。</view>
   <scroll-view class="settings-body" scroll-y>
     <!-- 分类管理 -->
     <view class="settings-section">

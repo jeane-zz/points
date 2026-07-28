@@ -1,4 +1,4 @@
-<navigation-bar title="个人打卡" back="{{true}}" bind:back="onGoBack" color="black" background="#FFF">
+<navigation-bar title="家长打卡" back="{{true}}" bind:back="onGoBack" color="black" background="#FFF">
   <guide-fab />
   <view slot="right" class="nav-settings" bindtap="onGoSettings">⚙️</view>
 </navigation-bar>
@@ -6,6 +6,17 @@
 <wxs src="./time.wxs" module="time" />
 
 <view class="checkin-page">
+  <!-- 与家长须知：本页为家长专属打卡，与小朋友积分互不影响 -->
+  <view class="indep-tip">
+    <view class="indep-tip-badge">
+      <view class="icon icon-info-mint indep-tip-icon"></view>
+    </view>
+    <view class="indep-tip-body">
+      <text class="indep-tip-title">家长专属打卡</text>
+      <text class="indep-tip-desc">与小朋友的积分互不影响，这里的打卡不计入家庭积分</text>
+    </view>
+  </view>
+
   <!-- Tab 栏 -->
   <view class="tab-bar">
     <view class="tab-item {{activeTab === 'today' ? 'active' : ''}}" data-tab="today" bindtap="onSwitchTab">今日</view>
