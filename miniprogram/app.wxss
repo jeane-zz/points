@@ -53,7 +53,7 @@ page {
   --font-display: "Yuanti SC", "PingFang SC", sans-serif;
 
   color: var(--text-1);
-  font-family: "PingFang SC", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Roboto", "Microsoft YaHei", sans-serif;
   display: block;
   min-height: 100vh;
   background: #E1F0F8;
