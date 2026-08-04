@@ -9,16 +9,17 @@ const BGM_KEY = 'app_bgm_enabled'
 
 // 童声鼓励语音频：与 data.ts 的 ENCOURAGEMENTS「按下标一一对应」，已全量补齐。
 // 绑定数组长度，以后增删话术时自动同步（对应音频需同名 encourage_<下标>.mp3）。
+// 音频已移入分包 pkg-audio，路径前缀相应调整（分包在 app 启动时通过 preloadRule 预下载）。
 const AVAILABLE_ENCOURAGE_COUNT = ENCOURAGEMENTS.length
 
 function encourageFile(index: number): string {
-  return `/assets/audio/encourage_${index}.mp3`
+  return `/pkg-audio/assets/audio/encourage_${index}.mp3`
 }
 
 // 取消打卡时播放的“失败/泄气”音
-const FAIL_FILE = '/assets/audio/fail.mp3'
+const FAIL_FILE = '/pkg-audio/assets/audio/fail.mp3'
 // 背景音乐（循环播放）
-const BGM_FILE = '/assets/audio/bg.mp3'
+const BGM_FILE = '/pkg-audio/assets/audio/bg.mp3'
 
 // ---------- 音效（单发：鼓励 / 失败）----------
 let audio: WechatMiniprogram.InnerAudioContext | null = null

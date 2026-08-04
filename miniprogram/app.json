@@ -10,11 +10,26 @@
     "pages/recipe/recipe",
     "pages/join/join",
     "pages/wallet/wallet",
-    "pages/logs/logs",
     "pages/checkin/checkin",
     "pages/checkin/settings",
     "pages/guide/guide"
   ],
+  "subpackages": [
+    {
+      "root": "pkg-audio",
+      "pages": [
+        "pages/logs/logs"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "pkg-audio"
+      ]
+    }
+  },
   "window": {
     "navigationBarTextStyle": "black",
     "navigationStyle": "custom"

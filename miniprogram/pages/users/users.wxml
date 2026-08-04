@@ -42,7 +42,7 @@
         </view>
         <view class="kid-right">
           <text wx:if="{{currentUserId === item.id}}" class="kid-tag">当前</text>
-          <view wx:if="{{item.isMe && !isSpectator}}" class="kid-btn" catchtap="onEditKid" data-userid="{{item.id}}"><view class="icon icon-edit"></view></view>
+          <view wx:if="{{!isSpectator}}" class="kid-btn" catchtap="onEditKid" data-userid="{{item.id}}"><view class="icon icon-edit"></view></view>
           <view wx:if="{{canDelete && !isSpectator}}" class="kid-btn" catchtap="removeUser" data-userid="{{item.id}}"><view class="icon icon-times"></view></view>
         </view>
       </view>

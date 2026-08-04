@@ -218,9 +218,13 @@ Page({
     this.loadUsers()
   },
 
-  // ---------- 小朋友：点选切换当前记分对象 ----------
+  // ---------- 小朋友：点选切换当前记分对象；仅有一个小朋友时点击卡片即编辑 ----------
   onUserSelect(event: any) {
     const userId = event.currentTarget.dataset.userid
+    if (this.data.users.length === 1 && !this.data.isSpectator) {
+      this.onEditKid(event)
+      return
+    }
     setCurrentUserId(userId)
     this.loadUsers()
   },

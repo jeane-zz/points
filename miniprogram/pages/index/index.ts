@@ -28,9 +28,10 @@ import {
   Task,
   MealStatus,
 } from '../../utils/data'
-import { CHAT_TOPICS, TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory } from '../../utils/topics'
+import { CHAT_TOPICS, TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory, buildTabLabels } from '../../utils/topics'
 import { playEncouragement, playFail, isBgmEnabled, setBgmEnabled, startBgm, stopBgm } from '../../utils/sfx'
 import { reportError } from '../../utils/error'
+import { speak, stopTts, getIsPlaying, toggleTts } from '../../utils/tts'
 
 interface DisplayTask extends Task {
   completed: boolean
@@ -113,6 +114,8 @@ Page({
     nextIndex: -1,
     topicCategory: 'chat' as TopicCategory,
     topicCategories: Object.keys(CATEGORY_META) as TopicCategory[],
+    topicTabLabelMap: {} as Record<string, string>,
+    ttsPlaying: false, // 朗诵是否正在播放
   },
 
   onLoad() {
@@ -121,6 +124,7 @@ Page({
     this.setData({
       slices: CHAT_TOPICS.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
       nextIndex: bag.next(),
+      topicTabLabelMap: buildTabLabels(),
     })
   },
 
@@ -422,6 +426,9 @@ Page({
   onSwitchTopicCategory(e: WechatMiniprogram.TouchEvent) {
     const category = e.currentTarget.dataset.category as TopicCategory
     if (category === this.data.topicCategory) return
+    // 切换分类时停止朗诵
+    stopTts()
+    this.setData({ ttsPlaying: false })
     const bag = getTopicBag(category)
     const topics = TOPIC_BY_CATEGORY[category]
     this.setData({
@@ -443,7 +450,116 @@ Page({
 
   // 再次转动：先收起上次结果，转盘中心按钮会触发新一轮旋转
   onSpinAgain() {
-    this.setData({ showTopic: false })
+    stopTts()
+    this.setData({ showTopic: false, ttsPlaying: false })
+  },
+
+  // 朗诵按钮：调用 TTS 朗读当前话题文本
+  onToggleSpeak() {
+    if (this.data.ttsPlaying) {
+      // 暂停朗诵
+      toggleTts()
+      this.setData({ ttsPlaying: false })
+      return
+    }
+
+    // 如果之前暂停了，恢复播放
+    if (getIsPlaying()) {
+      // 实际上暂停后 isPlaying 为 false，这里尝试恢复
+      toggleTts()
+      this.setData({ ttsPlaying: true })
+      return
+    }
+
+    const { topic, topicCategory } = this.data
+    if (!topic) return
+
+    // 提取朗读内容：古诗/qna 用中文，英语取第一行英文部分（去掉中文翻译）
+    let content = topic
+    const lang: 'zh_CN' | 'en_US' = topicCategory === 'word' ? 'en_US' : 'zh_CN'
+
+    if (topicCategory === 'word') {
+      // 英语类：只读英文部分（第一行）
+      const parts = topic.split('\n')
+      content = parts[0] || topic
+      // 去掉首尾标点，让朗读更自然
+      content = content.replace(/[!?.,;:]$/, '')
+    }
+
+    if (topicCategory === 'poem') {
+      // 古诗类：保留名称和作者，格式化为适合朗读的文本
+      // 示例：《静夜思》·李白\n床前明月光... → 静夜思，李白。床前明月光...
+      content = topic
+        .replace(/[《》]/g, '')   // 去掉书名号
+        .replace(/·/g, '，')      // · 替换为逗号（分隔名称和作者）
+        .replace(/\n/g, '。')     // 换行替换为句号（TTS 自然停顿）
+        .replace(/。。/g, '。')   // 合并连续句号
+        .trim()
+    }
+
+    if (topicCategory === 'qna') {
+      // 十万个为什么：去换行，直接用逗号分隔问答
+      // 示例：为什么天是蓝色的？\n因为阳光... → 为什么天是蓝色的？因为阳光...
+      content = topic.replace(/\n/g, '').trim()
+    }
+
+    if (topicCategory === 'math') {
+      // 数学类：替换符号为中文表达，适合 TTS 朗读
+      // 示例：12 + 8 = ？\n20 → 12加8等于多少？，答案为：20
+      content = topic
+        .replace(/×/g, '乘以')
+        .replace(/÷/g, '除以')
+        .replace(/\+/g, '加')
+        .replace(/−/g, '减')
+        .replace(/＝/g, '等于')
+        .replace(/=/g, '等于')
+        .replace(/\？/g, '多少')
+        .replace(/\?/g, '多少')
+        .replace(/___/g, '多少')
+        .replace(/____/g, '多少')
+        .replace(/\n/g, '，答案为：')
+        .trim()
+    }
+
+    this.setData({ ttsPlaying: true })
+
+    speak({
+      content,
+      lang,
+      onLoading: () => {
+        wx.showLoading({ title: '正在生成朗诵...' })
+      },
+      onReady: () => {
+        wx.hideLoading()
+      },
+      onError: () => {
+        wx.hideLoading()
+        this.setData({ ttsPlaying: false })
+      },
+    })
+
+    // 监听播放结束（通过轮询或 InnerAudioContext 的 onEnded 已在 speak 中处理）
+    // 这里使用一个延时轮询来同步状态
+    const checkPlaying = setInterval(() => {
+      if (!getIsPlaying()) {
+        this.setData({ ttsPlaying: false })
+        clearInterval(checkPlaying)
+      }
+    }, 500)
+
+    // 防止轮询泄漏：30 秒后自动停止
+    setTimeout(() => {
+      clearInterval(checkPlaying)
+      if (this.data.ttsPlaying && !getIsPlaying()) {
+        this.setData({ ttsPlaying: false })
+      }
+    }, 30000)
+  },
+
+  onHide() {
+    // 页面隐藏时停止朗诵
+    stopTts()
+    this.setData({ ttsPlaying: false })
   },
 
   // 积分提醒（需求 5，每晚 8:30）。小程序无法在关闭后本地定时弹通知，

@@ -32,7 +32,10 @@
       <view class="home-hero">
         <view class="hero-top">
           <view class="hero-user">
-            <view class="hero-avatar">{{currentUser.emoji || currentUser.avatar}}</view>
+            <view class="hero-avatar">
+              <image wx:if="{{currentUser.avatar}}" class="avatar-img" src="{{currentUser.avatar}}" mode="aspectFill" />
+              <text wx:else>{{currentUser.emoji || '👤'}}</text>
+            </view>
             <view class="hero-greeting">
               <text class="greeting-text">{{greeting}}</text>
               <text class="hero-name">{{currentUser.name}}</text>
@@ -175,10 +178,16 @@
             class="topic-tab {{topicCategory === item ? 'active' : ''}}"
             data-category="{{item}}"
             bindtap="onSwitchTopicCategory"
-          >{{item === 'chat' ? '💬 聊天' : item === 'poem' ? '📜 古诗' : '🔤 英语'}}</view>
+          >{{topicTabLabelMap[item] || item}}</view>
         </view>
         <wheel class="lucky-wheel" slices="{{slices}}" next-index="{{nextIndex}}" bind:result="onTopicResult"></wheel>
-        <view class="topic-pill {{showTopic ? 'show' : ''}} {{topicCategory !== 'chat' ? 'poetry' : ''}}" bindtap="onSpinAgain">{{topic}}</view>
+        <view class="topic-pill {{showTopic ? 'show' : ''}} {{topicCategory !== 'chat' ? 'poetry' : ''}}">
+          <text class="topic-text" bindtap="onSpinAgain">{{topic}}</text>
+          <view wx:if="{{showTopic && topicCategory !== 'math'}}" class="speak-btn {{ttsPlaying ? 'playing' : ''}}" catchtap="onToggleSpeak">
+            <text class="speak-icon">{{ttsPlaying ? '⏸' : '🔊'}}</text>
+            <text class="speak-label">{{ttsPlaying ? '暂停' : '朗诵'}}</text>
+          </view>
+        </view>
       </view>
 
     </view>
@@ -197,7 +206,6 @@
     </view>
     <view wx:if="{{showCheckin}}" class="nav-cell" bindtap="onGoCheckin">
       <view class="icon icon-check nav-icon"></view><text class="nav-label">家长打卡</text>
-      <text class="nav-sub">不记积分</text>
     </view>
     <view class="nav-cell blue" bindtap="navigate" data-page="users">
       <view class="icon icon-user nav-icon"></view><text class="nav-label">用户/设置</text>
