@@ -87,8 +87,20 @@ Component({
     },
 
     onClose() {
-      wx.setStorageSync(FAB_CLOSED_KEY, '1')
-      this.setData({ visible: false })
+      // 关闭前提示用户：可在「用户/设置 → 显示使用帮助小球」重新打开
+      wx.showModal({
+        title: '隐藏帮助小球',
+        content: '已隐藏使用帮助。\n如需再次显示，请到「用户/设置 → 显示使用帮助小球」重新打开。',
+        showCancel: true,
+        cancelText: '取消',
+        confirmText: '确认隐藏',
+        success: (res) => {
+          if (res.confirm) {
+            wx.setStorageSync(FAB_CLOSED_KEY, '1')
+            this.setData({ visible: false })
+          }
+        },
+      })
     },
   },
 })

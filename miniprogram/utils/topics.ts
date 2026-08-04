@@ -140,9 +140,54 @@ export function getTopicBag(category: TopicCategory): TopicBag {
 // 兼容旧代码：默认睡前聊天
 export const topicBag = getTopicBag('chat')
 
-// 随机选一个话题
+// 随机选一个话题（指定分类）
 export function pickTopic(category: TopicCategory = 'chat'): { index: number; text: string } {
   const topics = TOPIC_BY_CATEGORY[category]
   const index = Math.floor(Math.random() * topics.length)
   return { index, text: topics[index] }
+}
+
+/**
+ * 主题洗牌袋：保证 16 个分类在轮完一遍前不重复。
+ * 用于「随机主题」模式：一次转动 = 先随机选分类，再从该分类随机取一条话题。
+ */
+class CategoryBag {
+  private queue: TopicCategory[]
+  private readonly all: TopicCategory[]
+
+  constructor() {
+    this.all = Object.keys(CATEGORY_META) as TopicCategory[]
+    this.queue = []
+    this.shuffle()
+  }
+
+  private shuffle() {
+    this.queue = [...this.all]
+    for (let i = this.queue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = this.queue[i]
+      this.queue[i] = this.queue[j]
+      this.queue[j] = t
+    }
+  }
+
+  /** 取出下一个不重复的分类 */
+  next(): TopicCategory {
+    if (this.queue.length === 0) this.shuffle()
+    return this.queue.pop()!
+  }
+}
+
+const categoryBag = new CategoryBag()
+
+/**
+ * 一次转动 = 随机主题 + 随机话题。
+ * 主题用主题洗牌袋（16 类轮完不重复），话题用各分类的 TopicBag（同分类话题轮完不重复）。
+ * 返回 { category, index, text }。
+ */
+export function pickRandomTopic(): { category: TopicCategory; index: number; text: string } {
+  const category = categoryBag.next()
+  const bag = getTopicBag(category)
+  const index = bag.next()
+  return { category, index, text: TOPIC_BY_CATEGORY[category][index] || '' }
 }

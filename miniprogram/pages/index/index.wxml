@@ -55,19 +55,25 @@
 
         <view class="hero-stats">
           <view class="hero-stat">
-            <text class="hero-stat-label">今日</text>
+            <view class="hero-stat-head">
+              <text class="hero-stat-label">今日</text>
+              <text class="hero-stat-date">{{statsRange.daily}}</text>
+            </view>
             <text class="hero-stat-value">{{stats.daily.score}}</text>
-            <text class="hero-stat-date">{{statsRange.daily}}</text>
           </view>
           <view class="hero-stat wide">
-            <text class="hero-stat-label">本周</text>
+            <view class="hero-stat-head">
+              <text class="hero-stat-label">本周</text>
+              <text class="hero-stat-date">{{statsRange.weekly}}</text>
+            </view>
             <text class="hero-stat-value">{{stats.weekly}}</text>
-            <text class="hero-stat-date">{{statsRange.weekly}}</text>
           </view>
           <view class="hero-stat">
-            <text class="hero-stat-label">本月</text>
+            <view class="hero-stat-head">
+              <text class="hero-stat-label">本月</text>
+              <text class="hero-stat-date">{{statsRange.monthly}}</text>
+            </view>
             <text class="hero-stat-value">{{stats.monthly}}</text>
-            <text class="hero-stat-date">{{statsRange.monthly}}</text>
           </view>
         </view>
 
@@ -181,9 +187,15 @@
           >{{topicTabLabelMap[item] || item}}</view>
         </view>
         <wheel class="lucky-wheel" slices="{{slices}}" next-index="{{nextIndex}}" bind:result="onTopicResult"></wheel>
-        <view class="topic-pill {{showTopic ? 'show' : ''}} {{topicCategory !== 'chat' ? 'poetry' : ''}}">
-          <text class="topic-text" bindtap="onSpinAgain">{{topic}}</text>
-          <view wx:if="{{showTopic && topicCategory !== 'math'}}" class="speak-btn {{ttsPlaying ? 'playing' : ''}}" catchtap="onToggleSpeak">
+        <view class="topic-pill {{showTopic ? 'show' : ''}} {{resultCategory !== 'chat' ? 'poetry' : ''}}">
+          <text wx:if="{{resultCategory === 'math'}}" class="topic-text" bindtap="onSpinAgain">{{topicQuestion}}</text>
+          <text wx:else class="topic-text" bindtap="onSpinAgain">{{topic}}</text>
+          <!-- 数学题：看答案按钮 + 答案展开 -->
+          <view wx:if="{{showTopic && resultCategory === 'math'}}" class="math-answer-wrap">
+            <view wx:if="{{!showAnswer}}" class="answer-btn" catchtap="onShowAnswer">看答案</view>
+            <text wx:else class="math-answer">{{topicAnswer}}</text>
+          </view>
+          <view wx:if="{{showTopic && resultCategory !== 'math'}}" class="speak-btn {{ttsPlaying ? 'playing' : ''}}" catchtap="onToggleSpeak">
             <text class="speak-icon">{{ttsPlaying ? '⏸' : '🔊'}}</text>
             <text class="speak-label">{{ttsPlaying ? '暂停' : '朗诵'}}</text>
           </view>

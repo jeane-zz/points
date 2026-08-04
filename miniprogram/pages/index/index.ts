@@ -28,7 +28,7 @@ import {
   Task,
   MealStatus,
 } from '../../utils/data'
-import { CHAT_TOPICS, TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory, buildTabLabels } from '../../utils/topics'
+import { CHAT_TOPICS, TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory, buildTabLabels, pickRandomTopic, pickTopic } from '../../utils/topics'
 import { playEncouragement, playFail, isBgmEnabled, setBgmEnabled, startBgm, stopBgm } from '../../utils/sfx'
 import { reportError } from '../../utils/error'
 import { speak, stopTts, getIsPlaying, toggleTts } from '../../utils/tts'
@@ -112,18 +112,22 @@ Page({
     showTopic: false,
     topic: '',
     nextIndex: -1,
-    topicCategory: 'chat' as TopicCategory,
+    topicCategory: '' as TopicCategory | '', // 空=随机模式（默认），非空=已手动锁定该分类
+    resultCategory: '' as TopicCategory | '', // 本次转出结果所属分类（仅用于结果显示判断）
     topicCategories: Object.keys(CATEGORY_META) as TopicCategory[],
     topicTabLabelMap: {} as Record<string, string>,
     ttsPlaying: false, // 朗诵是否正在播放
+    topicQuestion: '', // 数学题的题目部分（按 \n 拆分后的第一段）
+    topicAnswer: '', // 数学题的答案部分（按 \n 拆分后的第二段）
+    showAnswer: false, // 数学题答案是否已展开
   },
 
   onLoad() {
-    // 转盘扇区：根据当前分类的话题数量生成
-    const bag = getTopicBag('chat')
+    // 默认随机模式：转盘扇区 = 16 个分类（每类一扇区），转一次 = 随机主题 + 随机话题
+    const cats = Object.keys(CATEGORY_META)
     this.setData({
-      slices: CHAT_TOPICS.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
-      nextIndex: bag.next(),
+      slices: cats.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
+      nextIndex: -1, // 随机模式下不预设落点
       topicTabLabelMap: buildTabLabels(),
     })
   },
@@ -422,7 +426,7 @@ Page({
     wx.navigateTo({ url: '/pages/checkin/checkin' })
   },
 
-  // 切换互动话题分类
+  // 切换互动话题分类：手动选中某分类后，转盘只在该分类内随机抽话题
   onSwitchTopicCategory(e: WechatMiniprogram.TouchEvent) {
     const category = e.currentTarget.dataset.category as TopicCategory
     if (category === this.data.topicCategory) return
@@ -436,22 +440,57 @@ Page({
       slices: topics.map((_, i) => ({ color: TOPIC_PALETTE[i % TOPIC_PALETTE.length] })),
       showTopic: false,
       topic: '',
+      resultCategory: '',
+      topicQuestion: '',
+      topicAnswer: '',
+      showAnswer: false,
       nextIndex: bag.next(),
     })
   },
 
-  // 幸运大转盘转出结果：展示对应话题，并预取下一个不重复索引
+  // 幸运大转盘转出结果：
+  // - topicCategory 为空（默认）→ 随机主题 + 随机话题
+  // - topicCategory 已锁定（手动点了 tab）→ 仅在该分类内随机话题
   onTopicResult(event: any) {
-    const index = (event.detail.index as number) || 0
-    const topics = TOPIC_BY_CATEGORY[this.data.topicCategory]
-    const bag = getTopicBag(this.data.topicCategory)
-    this.setData({ showTopic: true, topic: topics[index] || '', nextIndex: bag.next() })
+    const locked = this.data.topicCategory
+    const result = locked
+      ? { category: locked, text: pickTopic(locked).text }
+      : pickRandomTopic()
+    const { category, text } = result
+    // 数学题：按 \n 拆分出题目和答案，先只显示题目，点"看答案"才展开
+    if (category === 'math') {
+      const parts = text.split('\n')
+      this.setData({
+        showTopic: true,
+        topic: text,
+        resultCategory: category,
+        topicQuestion: parts[0] || text,
+        topicAnswer: parts.slice(1).join('\n') || '',
+        showAnswer: false,
+        nextIndex: locked ? getTopicBag(locked).next() : -1,
+      })
+      return
+    }
+    this.setData({
+      showTopic: true,
+      topic: text,
+      resultCategory: category,
+      topicQuestion: '',
+      topicAnswer: '',
+      showAnswer: false,
+      nextIndex: locked ? getTopicBag(locked).next() : -1,
+    })
+  },
+
+  // 数学题：点击展开答案
+  onShowAnswer() {
+    this.setData({ showAnswer: true })
   },
 
   // 再次转动：先收起上次结果，转盘中心按钮会触发新一轮旋转
   onSpinAgain() {
     stopTts()
-    this.setData({ showTopic: false, ttsPlaying: false })
+    this.setData({ showTopic: false, ttsPlaying: false, showAnswer: false, resultCategory: '' })
   },
 
   // 朗诵按钮：调用 TTS 朗读当前话题文本
