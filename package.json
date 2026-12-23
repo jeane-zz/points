@@ -9,12 +9,13 @@
   "keywords": [],
   "author": "",
   "license": "",
-  "dependencies": {
-  },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "cc-cedict": "^1.2.1",
+    "cnchar-words": "^3.2.6",
     "jest": "^30.4.2",
     "miniprogram-api-typings": "^2.8.3-1",
+    "pinyin-pro": "^3.29.5",
     "ts-jest": "^29.4.6"
   }
 }

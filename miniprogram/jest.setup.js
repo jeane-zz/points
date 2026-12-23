@@ -6,6 +6,7 @@ global.wx = {
   getStorageSync: jest.fn(() => undefined),
   setStorageSync: jest.fn(noop),
   removeStorageSync: jest.fn(noop),
+  getStorageInfoSync: jest.fn(() => ({ keys: [] })),
   showToast: jest.fn(noop),
   showModal: jest.fn(noop),
   cloud: {

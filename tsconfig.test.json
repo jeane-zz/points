@@ -20,6 +20,8 @@
     "miniprogram/**/*.test.ts",
     "miniprogram/**/*.spec.ts",
     "miniprogram/utils/**/*.ts",
+    "miniprogram/components/hanzi-flashcard/wordbank.ts",
+    "miniprogram/components/hanzi-flashcard/cards.ts",
     "typings/**/*.d.ts"
   ],
   "exclude": [
