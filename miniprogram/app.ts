@@ -1,6 +1,40 @@
-import { initStorage, loadFamily, loadConfig, getMyJoinRequest } from './utils/data'
+import { initStorage, loadFamily, loadConfig, getMyJoinRequest, getCurrentUserId, isConfigReady } from './utils/data'
 import { initSfx, pauseBgm, resumeBgm } from './utils/sfx'
 import { reportError } from './utils/error'
+import { clearHanziContentCache } from './utils/hanzi-content'
+import { eyeTracker, getEyeThresholds, EyeReminderLevel } from './utils/eye-time'
+
+// 用眼强提醒：需主动确认；「再玩 5 分钟」要二次确认（规格 3.12）
+function handleEyeReminder(level: EyeReminderLevel): void {
+  if (level === 'soft') {
+    wx.showToast({ title: '休息一下眼睛，看看远处', icon: 'none', duration: 4000 })
+    return
+  }
+  const hardMin = getEyeThresholds().hardMin
+  wx.showModal({
+    title: '休息提醒',
+    content: `今天已经使用小程序 ${hardMin} 分钟，建议休息一下`,
+    confirmText: '好的，休息',
+    cancelText: '再玩 5 分钟',
+    success: (res) => {
+      if (res.confirm) {
+        eyeTracker.acknowledgeHard()
+        wx.showToast({ title: '好的，休息一下眼睛吧', icon: 'none', duration: 2500 })
+        return
+      }
+      wx.showModal({
+        title: '再玩 5 分钟？',
+        content: '眼睛需要休息，确定只再玩 5 分钟吗？',
+        confirmText: '就 5 分钟',
+        cancelText: '好的，休息',
+        success: (res2) => {
+          if (res2.confirm) eyeTracker.snooze(5)
+          else eyeTracker.acknowledgeHard()
+        },
+      })
+    },
+  })
+}
 
 // 云开发环境 ID（OCR / db 等云函数依赖）
 export const CLOUD_ENV = 'cloud1-d1gqdf46jde894b38'
@@ -18,6 +52,9 @@ App<IAppOption>({
   onLaunch(options?: WechatMiniprogram.App.LaunchShowOption) {
     initStorage()
     initSfx()
+    clearHanziContentCache()
+    eyeTracker.setChildResolver(() => (isConfigReady() ? getCurrentUserId() : ''))
+    eyeTracker.setHandler(handleEyeReminder)
 
     const code = options && options.query && options.query.inviteCode
     if (code) this._pendingInviteCode = code
@@ -69,13 +106,15 @@ App<IAppOption>({
     })
   },
 
-  // 切后台暂停背景音，回前台续播（尊重开关；关着则不放）
+  // 切后台暂停背景音与用眼计时，回前台续播、续算（规格 3.12）
   onHide() {
     pauseBgm()
+    eyeTracker.pause()
   },
 
   onShow() {
     resumeBgm()
+    eyeTracker.resume()
   },
 
   markReady() {
@@ -128,6 +167,7 @@ App<IAppOption>({
       }
       console.log('[bootstrap] markReady')
       this.markReady()
+      eyeTracker.resume()
     } catch (e) {
       console.error('[bootstrap] fatal error', e)
       // 优先给用户友好的重试提示，而不是直接踢到家庭页
