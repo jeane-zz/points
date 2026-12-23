@@ -92,4 +92,12 @@ describe('mastery 掌握度与周报纯逻辑', () => {
     const cards = [{ id: 'd' }, { id: 'c' }, { id: 'b' }, { id: 'a' }]
     expect(orderCardsByMastery(cards, states, now).map((x) => x.id)).toEqual(['a', 'b', 'd', 'c'])
   })
+
+  test('答不认识的错卡未到次日复习时间也按错卡排最前', () => {
+    const now = T0
+    const states: Record<string, MasteryState> = {
+      a: { status: 'learning', knownCount: 0, streak: 0, lastKnownDate: '', wrongCount: 1, reviewRound: 0, masteredAt: null, nextReviewAt: now + DAY_MS },
+    }
+    expect(orderCardsByMastery([{ id: 'n' }, { id: 'a' }], states, now).map((x) => x.id)).toEqual(['a', 'n'])
+  })
 })

@@ -186,8 +186,9 @@ export function orderCardsByMastery<T extends { id: string }>(
   const rank = (card: T): number => {
     const s = states[card.id]
     if (!s || s.status === 'new') return 2
+    // 上次答「不认识」的错卡始终优先重练，不受 nextReviewAt 限制
+    if (s.wrongCount > 0) return 0
     const due = typeof s.nextReviewAt === 'number' && s.nextReviewAt <= now
-    if (s.wrongCount > 0 && due) return 0
     if (due) return 1
     return 3
   }

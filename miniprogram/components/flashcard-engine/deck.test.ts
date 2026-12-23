@@ -25,15 +25,17 @@ describe('闪卡会话牌堆 deck', () => {
   const b: Card = { id: 'b' }
   const c: Card = { id: 'c' }
 
-  test('isCardDue：新卡/无记录/到期卡可学，已作答未到期不出现', () => {
+  test('isCardDue：新卡/无记录/到期卡/答不认识的错卡可学，已认识未到期不出现', () => {
     expect(isCardDue(undefined, NOW)).toBe(true)
     expect(isCardDue(state({ status: 'new', nextReviewAt: NOW + 1000 }), NOW)).toBe(true)
     expect(isCardDue(state({ nextReviewAt: NOW - 1 }), NOW)).toBe(true)
     expect(isCardDue(state({ nextReviewAt: NOW }), NOW)).toBe(true)
     expect(isCardDue(state({ nextReviewAt: NOW + 1 }), NOW)).toBe(false)
+    // 答「不认识」后 nextReviewAt 落在次日，但未掌握前仍须出现在学习队列
+    expect(isCardDue(state({ wrongCount: 1, nextReviewAt: NOW + 24 * 3600 * 1000 }), NOW)).toBe(true)
   })
 
-  test('buildSessionDeck：过滤未到期卡，到期错卡优先、其次到期复习、最后新卡保序', () => {
+  test('buildSessionDeck：过滤未到期卡，错卡优先、到期复习次之、新卡保序', () => {
     const states: Record<string, MasteryState> = {
       a: state({ wrongCount: 1, nextReviewAt: NOW - 10 }),
       b: state({ nextReviewAt: NOW - 5 }),
@@ -41,6 +43,14 @@ describe('闪卡会话牌堆 deck', () => {
     }
     const cards: Card[] = [{ id: 'n1' }, c, b, a, { id: 'n2' }]
     expect(buildSessionDeck(cards, states, NOW).map((x) => x.id)).toEqual(['a', 'b', 'n1', 'n2'])
+  })
+
+  test('buildSessionDeck：答不认识的错卡即使未到次日复习时间也保留在牌堆', () => {
+    const states: Record<string, MasteryState> = {
+      a: state({ wrongCount: 2, nextReviewAt: NOW + 24 * 3600 * 1000 }),
+      b: state({ nextReviewAt: NOW + 1000 }),
+    }
+    expect(buildSessionDeck([a, b, { id: 'n1' }], states, NOW).map((x) => x.id)).toEqual(['a', 'n1'])
   })
 
   test('buildSessionDeck：全部未到期时返回空牌堆', () => {

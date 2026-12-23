@@ -1,8 +1,8 @@
 /**
  * 闪卡牌堆会话逻辑（纯函数，便于单测）。
- * 学习会话只展示「新卡 + 到期复习卡」：
- * - 已认识/已作答且未到期的卡（nextReviewAt 未到）不进入当前牌堆，到期后才重新出现；
- * - 答「认识」后由引擎从当前会话牌堆移除，学习流程正常往下推进；
+ * 学习会话只展示「未掌握的新卡 + 错卡 + 到期复习卡」：
+ * - 答「认识」后移出当前牌堆，nextReviewAt 未到期前不再出现，到期后才重新回来；
+ * - 答「不认识」的卡（wrongCount > 0）始终视为到期，留在学习队列里继续重练，不会被跳过；
  * - 新卡/到期卡按掌握度排序：错卡优先 > 到期复习 > 新卡（保持原序）。
  */
 import { MasteryState, orderCardsByMastery } from '../../utils/mastery'
@@ -10,6 +10,8 @@ import { MasteryState, orderCardsByMastery } from '../../utils/mastery'
 /** 这张卡当前是否该出现在学习/复习牌堆里 */
 export function isCardDue(state: MasteryState | undefined, now: number): boolean {
   if (!state || state.status === 'new') return true
+  // 上次答「不认识」：还没掌握，无论 nextReviewAt 是否在次日，都应继续出现在学习队列
+  if (state.wrongCount > 0) return true
   if (typeof state.nextReviewAt !== 'number') return true
   return state.nextReviewAt <= now
 }
