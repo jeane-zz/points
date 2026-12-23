@@ -3,7 +3,7 @@
  * - 字序/字表取自 miniprogram/components/hanzi-flashcard/wordbank.ts（HANZI_LEARNING_ORDER）
  * - 已有 16 张手写详卡保留（cards.ts），其余字用开源字库补齐：
  *   pinyin-pro 取拼音、cnchar-words 取含该字的常用词（优先双字词）
- * - meaning 留空（已定口径：不编造中文释义），背面展示拼音 + 组词 + 朗读
+ * - meaning 保留既有种子中已由《汉字精选详解》补齐的释义（见 scripts/apply-hanzi-meanings.js）
  * 运行：node scripts/generate-hanzi-cards.js
  */
 const fs = require('fs')
@@ -178,6 +178,19 @@ if (new Set(order).size !== order.length) {
   throw new Error('字表存在重复字')
 }
 
+// 保留既有种子中已补齐的文字释义（避免重新生成时丢失）
+const existingMeanings = new Map()
+try {
+  if (fs.existsSync(OUT)) {
+    const prev = JSON.parse(fs.readFileSync(OUT, 'utf8'))
+    for (const c of prev) {
+      if (c && c.char && c.meaning) existingMeanings.set(c.char, c.meaning)
+    }
+  }
+} catch (e) {
+  // 既有种子不可读时按空释义生成
+}
+
 const cards = order.map((char) => {
   const manual = existing.get(char)
   if (manual) {
@@ -186,7 +199,7 @@ const cards = order.map((char) => {
   return {
     char,
     pinyin: pickPinyin(char),
-    meaning: '',
+    meaning: existingMeanings.get(char) || '',
     words: WORD_OVERRIDES[char] || pickWords(char),
     emoji: '',
     version: 2,

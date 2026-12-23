@@ -6,7 +6,7 @@
 import { HANZI_CARDS, HanziCard } from '../components/hanzi-flashcard/cards'
 import { getLearningDay } from '../components/hanzi-flashcard/wordbank'
 
-export const HANZI_CONTENT_VERSION = 'v2'
+export const HANZI_CONTENT_VERSION = 'v3'
 const CACHE_PREFIX = `hanzi:day:${HANZI_CONTENT_VERSION}:`
 
 const SEED_BY_CHAR = new Map<string, HanziCard>(
