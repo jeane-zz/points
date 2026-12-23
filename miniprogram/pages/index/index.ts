@@ -28,7 +28,7 @@ import {
   Task,
   MealStatus,
 } from '../../utils/data'
-import { CHAT_TOPICS, TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory, buildTabLabels, pickRandomTopic, pickTopic } from '../../utils/topics'
+import { TOPIC_BY_CATEGORY, CATEGORY_META, getTopicBag, TopicCategory, buildTabLabels, pickRandomTopic, pickTopic } from '../../utils/topics'
 import { playEncouragement, playFail, isBgmEnabled, setBgmEnabled, startBgm, stopBgm } from '../../utils/sfx'
 import { reportError } from '../../utils/error'
 import { speak, stopTts, getIsPlaying, toggleTts } from '../../utils/tts'
@@ -85,6 +85,8 @@ Page({
   loadToken: 0,
 
   data: {
+    // 首页顶部分类：checkin=打卡（原首页全部功能）/ game=游戏（分类入口卡片页）
+    activeTab: 'checkin' as 'checkin' | 'game',
     currentUser: { name: '', emoji: '', avatar: '' } as { name: string; emoji?: string; avatar?: string },
     greeting: '',
     currentDate: '',
@@ -417,6 +419,18 @@ Page({
     })
   },
 
+  // 首页顶部「打卡 / 游戏」分类切换（页面内自定义 tab，不引入原生 tabBar）
+  onSwitchTab(event: any) {
+    const tab = event.currentTarget.dataset.tab as 'checkin' | 'game'
+    if (tab === this.data.activeTab) return
+    // 离开打卡 tab 时收起吸顶缩略条，避免残留到小游戏 tab；朗诵一并停止
+    this.setData({ activeTab: tab, collapsed: false })
+    stopTts()
+    this.setData({ ttsPlaying: false })
+    // 切回打卡时重新测量 hero 高度，保证吸顶阈值正确
+    if (tab === 'checkin') this.measureHero()
+  },
+
   navigate(event: any) {
     const page = event.currentTarget.dataset.page
     wx.navigateTo({ url: `/pages/${page}/${page}` })
@@ -451,7 +465,7 @@ Page({
   // 幸运大转盘转出结果：
   // - topicCategory 为空（默认）→ 随机主题 + 随机话题
   // - topicCategory 已锁定（手动点了 tab）→ 仅在该分类内随机话题
-  onTopicResult(event: any) {
+  onTopicResult() {
     const locked = this.data.topicCategory
     const result = locked
       ? { category: locked, text: pickTopic(locked).text }

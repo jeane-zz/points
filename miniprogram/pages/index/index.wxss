@@ -19,6 +19,33 @@ page {
 
 .home-scroll { padding: var(--sp-3); }
 
+/* 首页顶部「打卡 / 小游戏」分类 tab（页面内导航，不引入原生 tabBar） */
+.main-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 6rpx;
+  margin-bottom: var(--sp-3);
+  background: var(--card);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-card);
+}
+.main-tab {
+  flex: 1;
+  padding: 14rpx 0;
+  text-align: center;
+  border-radius: var(--r-pill);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-2);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
+}
+.main-tab:active { transform: scale(0.97); }
+.main-tab.active {
+  background: var(--coral-grad);
+  color: #fff;
+  box-shadow: var(--sh-btn);
+}
+
 /* 吸顶缩略条：柔和蜜桃渐变 + 暖深棕文字 */
 .compact-bar {
   position: absolute;

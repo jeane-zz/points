@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "hanzi-flashcard": "/components/hanzi-flashcard/hanzi-flashcard"
+  }
+}

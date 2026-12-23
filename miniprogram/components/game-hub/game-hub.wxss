@@ -1,0 +1,177 @@
+/* 游戏入口页：按分类小组展示小卡片，复用全局主题变量 */
+.gh-wrap {
+  padding: var(--sp-3) var(--sp-3) var(--sp-4);
+}
+
+.gh-header {
+  margin-bottom: var(--sp-4);
+}
+.gh-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-1);
+  font-family: var(--font-display);
+}
+.gh-subtitle {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 6rpx;
+}
+
+/* 分类小组 */
+.gh-group {
+  margin-bottom: var(--sp-4);
+}
+.gh-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  padding: 0 4rpx;
+}
+.gh-group-icon {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  flex-shrink: 0;
+}
+.gh-group-meta {
+  flex: 1;
+  min-width: 0;
+}
+.gh-group-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-1);
+}
+.gh-group-sub {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-top: 2rpx;
+}
+.gh-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--card);
+  padding: 6rpx 16rpx;
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-card);
+}
+
+/* 两列小卡片网格 */
+.gh-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.gh-card {
+  width: calc(50% - 4px);
+  box-sizing: border-box;
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--sh-card);
+  border: 2rpx solid transparent;
+  transition: transform 0.12s ease;
+}
+.gh-card:active { transform: scale(0.97); }
+.gh-card.ready {
+  border-color: var(--coral-soft);
+  box-shadow: 0 8rpx 24rpx rgba(255, 133, 119, 0.18);
+}
+.gh-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+.gh-card-icon {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
+}
+.gh-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--bg);
+  padding: 4rpx 12rpx;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+.gh-badge.on {
+  color: var(--coral-deep);
+  background: var(--coral-soft);
+}
+.gh-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-1);
+}
+.gh-card-desc {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-top: 6rpx;
+  line-height: 1.45;
+}
+
+/* 分类柔和配色（半透明叠加，不依赖主题硬编码） */
+.tint-coral { background: rgba(255, 133, 119, 0.16); }
+.tint-peach { background: rgba(255, 184, 128, 0.2); }
+.tint-mint { background: rgba(120, 200, 170, 0.18); }
+.tint-sky { background: rgba(130, 185, 235, 0.18); }
+.tint-lavender { background: rgba(180, 155, 225, 0.18); }
+
+.gh-footnote {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-2);
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+
+/* 返回入口列表 */
+.gh-back {
+  display: inline-flex;
+  align-items: center;
+  padding: 12rpx 24rpx;
+  margin-bottom: var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--coral-deep);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--sh-card);
+}
+.gh-back:active { transform: scale(0.97); }
+
+/* 汉字模块内切换：闪卡 / 小游戏 */
+.gh-subtabs {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: var(--sp-3);
+}
+.gh-subtab {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 12rpx;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--sh-card);
+}
+.gh-subtab.active {
+  color: var(--coral-deep);
+  background: var(--coral-soft);
+}
+.gh-subtab:active { transform: scale(0.97); }

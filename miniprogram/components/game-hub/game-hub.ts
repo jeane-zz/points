@@ -1,0 +1,43 @@
+// 游戏入口页：按分类小组展示游戏小卡片，点击已就绪游戏进入，未就绪给温和提示。
+// 纯本地导航，不写库、不计分、不挂钩打卡/积分；无云调用。
+import { GAME_GROUPS, GameEntry, GameGroup } from './games'
+
+Component({
+  data: {
+    groups: GAME_GROUPS as GameGroup[],
+    activeGame: null as GameEntry | null,
+    /** 汉字模块内的两种玩法：按天闪卡 / 汉字小游戏 */
+    hanziMode: 'flashcard' as 'flashcard' | 'game',
+  },
+
+  methods: {
+    onSwitchHanziMode(e: { currentTarget: { dataset: { mode?: string } } }) {
+      const mode = e.currentTarget.dataset.mode
+      if (mode === 'flashcard' || mode === 'game') {
+        this.setData({ hanziMode: mode })
+      }
+    },
+
+    onOpenGame(e: any) {
+      const id = e.currentTarget.dataset.id as string
+      let target: GameEntry | null = null
+      for (const group of this.data.groups) {
+        const found = group.games.find((g) => g.id === id)
+        if (found) {
+          target = found
+          break
+        }
+      }
+      if (!target) return
+      if (target.status === 'coming') {
+        wx.showToast({ title: `${target.title}正在准备中`, icon: 'none', duration: 1800 })
+        return
+      }
+      this.setData({ activeGame: target })
+    },
+
+    onBack() {
+      this.setData({ activeGame: null })
+    },
+  },
+})

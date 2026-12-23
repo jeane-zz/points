@@ -1,0 +1,51 @@
+<!-- 游戏入口页：按分类小组展示小卡片 -->
+<view class="gh-wrap">
+  <block wx:if="{{!activeGame}}">
+    <view class="gh-header">
+      <view class="gh-title">玩点什么</view>
+      <view class="gh-subtitle">按分类挑一个，随便玩，不打卡不计分</view>
+    </view>
+
+    <view wx:for="{{groups}}" wx:for-item="group" wx:key="id" class="gh-group">
+      <view class="gh-group-head">
+        <view class="gh-group-icon tint-{{group.tint}}">{{group.icon}}</view>
+        <view class="gh-group-meta">
+          <view class="gh-group-title">{{group.title}}</view>
+          <view class="gh-group-sub">{{group.subtitle}}</view>
+        </view>
+        <view class="gh-count">{{group.games.length}} 个</view>
+      </view>
+
+      <view class="gh-grid">
+        <view wx:for="{{group.games}}" wx:for-item="game" wx:key="id"
+              class="gh-card {{game.status === 'ready' ? 'ready' : ''}}"
+              data-id="{{game.id}}" bindtap="onOpenGame">
+          <view class="gh-card-top">
+            <view class="gh-card-icon tint-{{game.tint}}">{{game.icon}}</view>
+            <view class="gh-badge {{game.status === 'ready' ? 'on' : ''}}">
+              {{game.status === 'ready' ? '可玩' : '即将上线'}}
+            </view>
+          </view>
+          <view class="gh-card-title">{{game.title}}</view>
+          <view class="gh-card-desc">{{game.desc}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="gh-footnote">学习只管学习 · 不限次数 · 不与打卡挂钩</view>
+  </block>
+
+  <block wx:else>
+    <view class="gh-back" bindtap="onBack">‹ 返回游戏列表</view>
+    <block wx:if="{{activeGame.id === 'hanzi'}}">
+      <view class="gh-subtabs">
+        <view class="gh-subtab {{hanziMode === 'flashcard' ? 'active' : ''}}"
+              data-mode="flashcard" bindtap="onSwitchHanziMode">汉字闪卡 · 1078 字</view>
+        <view class="gh-subtab {{hanziMode === 'game' ? 'active' : ''}}"
+              data-mode="game" bindtap="onSwitchHanziMode">汉字小游戏</view>
+      </view>
+      <hanzi-flashcard wx:if="{{hanziMode === 'flashcard'}}"></hanzi-flashcard>
+      <hanzi-game wx:else></hanzi-game>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,10 @@
+<!-- 汉字闪卡：仅做数据适配，交互全部交给通用闪卡引擎 -->
+<view class="hf-wrap">
+  <flashcard-engine
+    cards="{{items}}"
+    module-id="{{moduleId}}"
+    child-id="{{childId}}"
+    title="{{title}}"
+    footnote="认字小卡片 · 随便翻，不限次数 · 认识/不认识会记下来"
+  />
+</view>

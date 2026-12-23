@@ -1,0 +1,45 @@
+<!-- 通用闪卡引擎：只用统一 FlashcardItem 接口，样式变量走全局主题 -->
+<view class="fe-wrap">
+  <view class="fe-head">
+    <view class="fe-title">{{title}}</view>
+    <view class="fe-progress">{{total ? index + 1 : 0}} / {{total}}</view>
+  </view>
+
+  <view wx:if="{{current}}" class="fe-card" bindtap="onFlip">
+    <view class="fe-speak" catchtap="onSpeak">{{loading ? '⏳' : '🔊'}}</view>
+
+    <view wx:if="{{!flipped}}" class="fe-face fe-front">
+      <view wx:if="{{current.front.emoji}}" class="fe-emoji">{{current.front.emoji}}</view>
+      <view class="fe-char">{{current.front.main}}</view>
+      <view wx:if="{{current.front.sub}}" class="fe-sub">{{current.front.sub}}</view>
+      <view class="fe-tip">点一下看反面 · 点 🔊 听发音</view>
+    </view>
+
+    <view wx:else class="fe-face fe-back">
+      <view wx:if="{{current.back.emoji}}" class="fe-emoji small">{{current.back.emoji}}</view>
+      <view wx:if="{{current.back.pinyin}}" class="fe-pinyin">{{current.back.pinyin}}</view>
+      <view class="fe-char small">{{current.back.main || current.front.main}}</view>
+      <block wx:if="{{current.back.meaning || (current.back.words && current.back.words.length)}}">
+        <view wx:if="{{current.back.meaning}}" class="fe-meaning">{{current.back.meaning}}</view>
+        <view wx:if="{{current.back.words && current.back.words.length}}" class="fe-words">
+          <text wx:for="{{current.back.words}}" wx:key="*this" class="fe-word">{{item}}</text>
+        </view>
+      </block>
+      <view wx:else class="fe-meaning">点 🔊 听发音</view>
+      <view class="fe-tip">再点一下翻回去</view>
+    </view>
+  </view>
+
+  <view wx:if="{{current}}" class="fe-answer">
+    <view class="fe-answer-btn unknown" bindtap="onUnknown">不认识</view>
+    <view class="fe-answer-btn known" bindtap="onKnown">认识</view>
+  </view>
+
+  <view class="fe-controls">
+    <view class="fe-btn" bindtap="onPrev">‹ 上一个</view>
+    <view class="fe-btn shuffle" bindtap="onShuffle">洗牌</view>
+    <view class="fe-btn" bindtap="onNext">下一个 ›</view>
+  </view>
+
+  <view class="fe-footnote">{{footnote}}</view>
+</view>

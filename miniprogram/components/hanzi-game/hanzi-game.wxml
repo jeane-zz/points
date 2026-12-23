@@ -1,0 +1,76 @@
+<!-- 汉字小游戏：看图选字 / 听音选字 / 配对消除 / 自由翻卡 -->
+<view class="hg-wrap">
+  <view class="hg-head">
+    <view class="hg-title">汉字小游戏</view>
+    <view wx:if="{{mode !== 'flashcard' && streak > 0}}" class="hg-streak">连对 {{streak}} ⭐</view>
+  </view>
+
+  <view class="hg-modes">
+    <view class="hg-mode {{mode === 'quiz' ? 'active' : ''}}" data-mode="quiz" bindtap="onSwitchMode">选字挑战</view>
+    <view class="hg-mode {{mode === 'match' ? 'active' : ''}}" data-mode="match" bindtap="onSwitchMode">配对</view>
+    <view class="hg-mode {{mode === 'flashcard' ? 'active' : ''}}" data-mode="flashcard" bindtap="onSwitchMode">自由翻卡</view>
+  </view>
+
+  <!-- 选字挑战：看图 / 听音 / 组词 / 拼音 四题型随机 -->
+  <block wx:if="{{mode === 'quiz'}}">
+    <view wx:if="{{!done && target}}" class="hg-quiz">
+      <view class="hg-prompt">
+        <block wx:if="{{questionType === 'picture'}}">
+          <view class="hg-prompt-tip">看图，选出对应的汉字</view>
+          <view class="hg-big-emoji">{{target.emoji}}</view>
+        </block>
+        <block wx:elif="{{questionType === 'listen'}}">
+          <view class="hg-prompt-tip">听发音，选出对应的汉字</view>
+          <view class="hg-listen-btn" bindtap="onReplay">{{loading ? '⏳ 加载中…' : '🔊 再听一遍'}}</view>
+          <view class="hg-listen-hint">点喇叭可以重复听</view>
+        </block>
+        <block wx:elif="{{questionType === 'word'}}">
+          <view class="hg-prompt-tip">看词语，选出横线处的汉字</view>
+          <view class="hg-big-word">{{blankWord}}</view>
+        </block>
+        <block wx:else>
+          <view class="hg-prompt-tip">看拼音，选出对应的汉字</view>
+          <view class="hg-big-pinyin">{{target.pinyin}}</view>
+        </block>
+      </view>
+
+      <view class="hg-options">
+        <view wx:for="{{options}}" wx:key="char"
+              class="hg-opt {{item.state}}"
+              data-char="{{item.char}}" bindtap="onPick">{{item.char}}</view>
+      </view>
+
+      <view class="hg-feedback {{feedback}}">
+        <text wx:if="{{feedback === 'right'}}">答对啦！🎉</text>
+        <text wx:elif="{{feedback === 'wrong'}}">再想想～</text>
+        <text wx:else>第 {{round}} / {{total}} 题</text>
+      </view>
+    </view>
+
+    <view wx:else class="hg-done">
+      <view class="hg-done-emoji">🎉</view>
+      <view class="hg-done-title">这一轮玩完啦</view>
+      <view class="hg-btn" bindtap="onRestart">再来一轮</view>
+    </view>
+  </block>
+
+  <!-- 配对消除 -->
+  <block wx:elif="{{mode === 'match'}}">
+    <view class="hg-match-tip">翻出对应的「汉字」和「图案」</view>
+    <view class="hg-tiles">
+      <view wx:for="{{matchTiles}}" wx:key="id"
+            class="hg-tile {{item.flipped || item.matched ? 'open' : ''}} {{item.matched ? 'matched' : ''}}"
+            data-id="{{item.id}}" bindtap="onTapTile">
+        <text wx:if="{{item.flipped || item.matched}}">{{item.text}}</text>
+        <text wx:else class="hg-tile-back">?</text>
+      </view>
+    </view>
+    <view class="hg-match-foot">已配对 {{matchPairs}} / 4 对</view>
+    <view wx:if="{{matchDone}}" class="hg-btn" bindtap="onRestart">再玩一次</view>
+  </block>
+
+  <!-- 自由翻卡（保留原闪卡并带图案与发音） -->
+  <block wx:else>
+    <hanzi-flashcard></hanzi-flashcard>
+  </block>
+</view>
