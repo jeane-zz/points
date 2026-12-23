@@ -13,13 +13,13 @@ const BGM_KEY = 'app_bgm_enabled'
 const AVAILABLE_ENCOURAGE_COUNT = ENCOURAGEMENTS.length
 
 function encourageFile(index: number): string {
-  return `/pkg-audio/assets/audio/encourage_${index}.mp3`
+  return `/pkg-audio/assets/encourage_${index}.mp3`
 }
 
 // 取消打卡时播放的“失败/泄气”音
-const FAIL_FILE = '/pkg-audio/assets/audio/fail.mp3'
+const FAIL_FILE = '/pkg-audio/assets/fail.mp3'
 // 背景音乐（循环播放）
-const BGM_FILE = '/pkg-audio/assets/audio/bg.mp3'
+const BGM_FILE = '/pkg-audio/assets/bg.mp3'
 
 // ---------- 音效（单发：鼓励 / 失败）----------
 let audio: WechatMiniprogram.InnerAudioContext | null = null
@@ -63,6 +63,72 @@ export function playEncouragement(index: number) {
 // 取消打卡：播失败音
 export function playFail() {
   play(FAIL_FILE)
+}
+
+// ---------- 小游戏短提示音（WebAudio 合成，零资源零延迟）----------
+let webAudio: any = null
+
+function getWebAudio(): any {
+  const create = (wx as any).createWebAudioContext
+  if (typeof create !== 'function') return null
+  if (!webAudio) {
+    try {
+      webAudio = create.call(wx)
+    } catch (e) {
+      return null
+    }
+  }
+  return webAudio
+}
+
+function playTone(ctx: any, freq: number, start: number, duration: number, peak: number) {
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(freq, start)
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.linearRampToValueAtTime(peak, start + 0.015)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+  osc.connect(gain)
+  gain.connect(ctx.destination)
+  osc.start(start)
+  osc.stop(start + duration + 0.02)
+}
+
+// 翻牌 / 点击：极短轻「嗒」，与随后结果音错开，不刺耳
+export function playTap() {
+  if (!isSoundEnabled()) return
+  const ctx = getWebAudio()
+  if (!ctx) return
+  const t = ctx.currentTime
+  playTone(ctx, 660, t, 0.045, 0.07)
+}
+
+// 答对 / 配对成功：上行清脆「叮」，短促不盖过朗读汉字
+// 起始延后 45ms，让紧邻的点击音先结束、不叠音
+export function playCorrect() {
+  if (!isSoundEnabled()) return
+  const ctx = getWebAudio()
+  if (!ctx) {
+    playEncouragement(0)
+    return
+  }
+  const t = ctx.currentTime + 0.045
+  playTone(ctx, 880, t, 0.11, 0.16)
+  playTone(ctx, 1318.5, t + 0.09, 0.16, 0.16)
+}
+
+// 答错 / 配对失败：下行柔和「嘟」，不刺耳（面向低龄儿童）
+export function playWrong() {
+  if (!isSoundEnabled()) return
+  const ctx = getWebAudio()
+  if (!ctx) {
+    playFail()
+    return
+  }
+  const t = ctx.currentTime + 0.045
+  playTone(ctx, 392, t, 0.13, 0.13)
+  playTone(ctx, 311.1, t + 0.11, 0.18, 0.13)
 }
 
 // ---------- 背景音乐（循环，独立实例）----------

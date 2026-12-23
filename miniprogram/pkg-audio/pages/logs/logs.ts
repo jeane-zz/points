@@ -1,5 +1,5 @@
 // logs.ts
-import { formatTime } from '../../utils/util'
+import { formatTime } from '../../../utils/util'
 
 Component({
   data: {

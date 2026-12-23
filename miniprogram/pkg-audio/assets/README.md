@@ -1,6 +1,6 @@
 # 打卡音效文件清单
 
-把生成好的童声 mp3 放到本目录（`miniprogram/assets/audio/`），文件名严格按下表。
+把生成好的童声 mp3 放到本目录（`miniprogram/pkg-audio/assets/`），文件名严格按下表。
 缺文件不会报错，只是打卡时不出声。
 
 ## 建议规格
