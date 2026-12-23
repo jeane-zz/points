@@ -1,14 +1,15 @@
-// 汉字小游戏：选字挑战（看图/听音/组词/拼音四题型随机）/ 配对消除 / 自由翻卡，共用 8 字数据。
+// 汉字小游戏：选字挑战（看图/听音/组词/拼音/短句五题型随机）/ 配对消除 / 自由翻卡，共用 8 字数据。
 // 纯本地学习，不写库、不计分、不挂钩打卡/积分；连对仅当次视觉反馈，不持久化。
 import { HANZI_CARDS, HanziCard } from '../hanzi-flashcard/cards'
 import { speak, stopTts, prefetchTts } from '../../utils/tts'
 import { playCorrect, playWrong, playTap } from '../../utils/sfx'
+import { pickSentence, blankSentence } from './sentences'
 
 let preheatTimers: ReturnType<typeof setTimeout>[] = []
 
 type Mode = 'quiz' | 'match' | 'flashcard'
-type QuestionType = 'picture' | 'listen' | 'word' | 'pinyin'
-const QUESTION_TYPES: QuestionType[] = ['picture', 'listen', 'word', 'pinyin']
+type QuestionType = 'picture' | 'listen' | 'word' | 'pinyin' | 'sentence'
+const QUESTION_TYPES: QuestionType[] = ['picture', 'listen', 'word', 'pinyin', 'sentence']
 
 interface OptionItem {
   char: string
@@ -64,6 +65,8 @@ Component({
     mode: 'quiz' as Mode,
     questionType: 'picture' as QuestionType,
     blankWord: '',
+    sentenceBlank: '', // 短句选字：挖空目标字后的短句
+    sentenceFilled: '', // 答对后回填目标字的完整短句（也用于朗读）
     target: null as HanziCard | null,
     options: [] as OptionItem[],
     feedback: '' as '' | 'right' | 'wrong',
@@ -114,10 +117,12 @@ Component({
       const round = Math.min(this.data.round + 1, this.data.total)
       const target = HANZI_CARDS[Math.floor(Math.random() * HANZI_CARDS.length)]
       const options = makeOptions(target)
-      // 四题型随机出，避免连续两题同类型
-      let questionType = QUESTION_TYPES[Math.floor(Math.random() * QUESTION_TYPES.length)]
-      if (questionType === this.data.questionType) {
-        const others = QUESTION_TYPES.filter((t) => t !== this.data.questionType)
+      const sentence = pickSentence(target.char)
+      // 没短句题库的字不出短句题；其余题型随机，避免连续两题同类型
+      const types = QUESTION_TYPES.filter((t) => t !== 'sentence' || !!sentence)
+      let questionType = types[Math.floor(Math.random() * types.length)]
+      if (questionType === this.data.questionType && types.length > 1) {
+        const others = types.filter((t) => t !== this.data.questionType)
         questionType = others[Math.floor(Math.random() * others.length)]
       }
       const blankWord = makeBlankWord(target)
@@ -128,6 +133,8 @@ Component({
         round,
         questionType,
         blankWord,
+        sentenceBlank: sentence ? blankSentence(sentence, target.char) : '',
+        sentenceFilled: sentence || '',
         loading: false,
       })
       if (questionType === 'listen') {
@@ -158,7 +165,18 @@ Component({
           o.char === char ? { ...o, state: 'right' as const } : o
         )
         playCorrect()
-        this.speakChar(target.char, true)
+        // 短句题答对后读整句，其余读「字 + 组词」
+        if (this.data.questionType === 'sentence' && this.data.sentenceFilled) {
+          speak({
+            content: this.data.sentenceFilled,
+            lang: 'zh_CN',
+            onLoading: () => this.setData({ loading: true }),
+            onReady: () => this.setData({ loading: false }),
+            onError: () => this.setData({ loading: false }),
+          })
+        } else {
+          this.speakChar(target.char, true)
+        }
         this.setData({ options, feedback: 'right', streak: this.data.streak + 1 })
         // 留出「字 + 组词」朗读时间再切下一题
         nextTimer = setTimeout(() => {

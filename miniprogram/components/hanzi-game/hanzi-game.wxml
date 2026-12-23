@@ -28,6 +28,10 @@
           <view class="hg-prompt-tip">看词语，选出横线处的汉字</view>
           <view class="hg-big-word">{{blankWord}}</view>
         </block>
+        <block wx:elif="{{questionType === 'sentence'}}">
+          <view class="hg-prompt-tip">读短句，选出横线处的汉字</view>
+          <view class="hg-big-sentence">{{feedback === 'right' ? sentenceFilled : sentenceBlank}}</view>
+        </block>
         <block wx:else>
           <view class="hg-prompt-tip">看拼音，选出对应的汉字</view>
           <view class="hg-big-pinyin">{{target.pinyin}}</view>

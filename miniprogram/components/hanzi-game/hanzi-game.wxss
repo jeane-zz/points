@@ -94,6 +94,20 @@
   letter-spacing: 4rpx;
   text-shadow: 0 4rpx 12rpx rgba(74, 63, 56, 0.16);
 }
+/* 短句选字：整句居中，留出挖空横线的位置 */
+.hg-big-sentence {
+  margin-top: 24rpx;
+  padding: 0 28rpx;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 44rpx;
+  font-weight: 800;
+  font-family: var(--font-display);
+  line-height: 1.5;
+  letter-spacing: 2rpx;
+  text-align: center;
+  text-shadow: 0 4rpx 12rpx rgba(74, 63, 56, 0.16);
+}
 .hg-listen-btn {
   margin-top: 24rpx;
   padding: 18rpx 40rpx;

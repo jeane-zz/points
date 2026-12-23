@@ -9,6 +9,10 @@ import {
   isConfigReady,
   getStatsRangeLabels,
   formatDate,
+  getDayType,
+  DAY_TYPE_LABEL,
+  DayType,
+  TaskType,
   DailyRecord,
   DailyScorePoint,
   TaskBreakdownItem,
@@ -22,6 +26,30 @@ interface Bar extends DailyScorePoint {
 
 interface BreakdownRow extends TaskBreakdownItem {
   percent: number // 0~100 整数
+  typeLabel: string // 项目类型中文标签：固定 / 加分 / 自定义 / 减分
+}
+
+const TYPE_LABEL: Record<TaskType, string> = {
+  fixed: '固定',
+  bonus: '加分',
+  custom: '自定义',
+  penalty: '减分',
+}
+
+const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+// 当天打卡类型对应的说明（决定「按时上学」等按日生效的项目）
+const DAY_TYPE_NOTE: Record<DayType, string> = {
+  school: '「按时上学」等上学日项目正常计入',
+  weekend: '周末不统计「按时上学」',
+  holiday: '节假日不统计「按时上学」',
+}
+
+// 假期的图标只在展示层用，数据层只认 dayType
+const DAY_TYPE_ICON: Record<DayType, string> = {
+  school: '🎒',
+  weekend: '🌴',
+  holiday: '🎉',
 }
 
 type Period = 7 | 30
@@ -39,7 +67,11 @@ function toBars(points: DailyScorePoint[]): Bar[] {
 }
 
 function toRows(items: TaskBreakdownItem[]): BreakdownRow[] {
-  return items.map((item) => ({ ...item, percent: Math.round(item.rate * 100) }))
+  return items.map((item) => ({
+    ...item,
+    percent: Math.round(item.rate * 100),
+    typeLabel: TYPE_LABEL[item.type] || '加分',
+  }))
 }
 
 // 返回从 today 往前 days-1 天到 today 的起止日期（含今天）
@@ -56,6 +88,12 @@ Page({
   data: {
     // 分区：打卡统计（积分/趋势/明细）与游戏学习（识字等学习数据）分开展示，互不混算
     activeSection: 'checkin' as Section,
+    // 当前打卡类型（今天）：上学日 / 周末 / 节假日
+    dayType: 'school' as DayType,
+    dayTypeLabel: DAY_TYPE_LABEL.school,
+    dayTypeIcon: DAY_TYPE_ICON.school,
+    dayTypeNote: DAY_TYPE_NOTE.school,
+    dayTypeDate: '',
     stats: { daily: { date: '', score: 0 }, weekly: 0, monthly: 0 },
     bpStats: {
       daily: { bonus: 0, penalty: 0 },
@@ -110,9 +148,15 @@ Page({
       console.log('statistics', userId, todayKey, records)
       const stats = computeStats(records, userId, todayKey)
       const bpStats = computeBonusPenaltyStats(records, userId, todayKey)
+      const dayType = getDayType(today)
       this.setData({
         stats,
         bpStats,
+        dayType,
+        dayTypeLabel: DAY_TYPE_LABEL[dayType],
+        dayTypeIcon: DAY_TYPE_ICON[dayType],
+        dayTypeNote: DAY_TYPE_NOTE[dayType],
+        dayTypeDate: `${today.getMonth() + 1}月${today.getDate()}日 ${WEEKDAY_LABELS[today.getDay()]}`,
         statsRange: getStatsRangeLabels(),
         week: toBars(weekPoints),
         weekHasData: weekPoints.some((p) => p.score > 0),

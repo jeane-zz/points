@@ -1166,6 +1166,23 @@ export function isSchoolDay(date: string | Date) {
   return true
 }
 
+// 当天打卡类型：上学日 / 周末 / 节假日（用于统计页展示当前生效的打卡规则）
+export type DayType = 'school' | 'weekend' | 'holiday'
+
+export const DAY_TYPE_LABEL: Record<DayType, string> = {
+  school: '上学日',
+  weekend: '周末',
+  holiday: '节假日',
+}
+
+export function getDayType(date: string | Date): DayType {
+  const key = formatDateKey(date)
+  const weekday = new Date(key).getDay()
+  if (weekday === 0 || weekday === 6) return 'weekend'
+  if (getHolidayRules().some((rule) => rule.date === key)) return 'holiday'
+  return 'school'
+}
+
 // 减分项 id 前缀，仅用于极旧数据（无快照/无任务 points）的兼容回退
 export const PENALTY_PREFIX = 'penalty_'
 

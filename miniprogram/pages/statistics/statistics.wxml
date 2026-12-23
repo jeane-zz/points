@@ -8,6 +8,18 @@
   </view>
 
   <block wx:if="{{activeSection === 'checkin'}}">
+    <!-- 当前打卡类型：上学日 / 周末 / 节假日（决定哪些项目当天生效） -->
+    <view class="daytype-bar daytype-{{dayType}}">
+      <view class="daytype-chip">
+        <text class="daytype-icon">{{dayTypeIcon}}</text>
+        <text class="daytype-name">{{dayTypeLabel}}</text>
+      </view>
+      <view class="daytype-info">
+        <text class="daytype-date">{{dayTypeDate}} · 当前打卡类型</text>
+        <text class="daytype-note">{{dayTypeNote}}</text>
+      </view>
+    </view>
+
     <!-- 汇总数字（含加分/减分拆分展示） -->
     <view class="summary">
       <view class="summary-card yellow">
@@ -84,10 +96,13 @@
 
       <!-- 加分项 -->
       <view class="bd-group">
-        <view class="bd-group-title"><view class="icon icon-star title-icon"></view>加分项</view>
+        <view class="bd-group-title"><view class="icon icon-star title-icon"></view>得分项</view>
         <block wx:if="{{bonusBreakdown.length}}">
           <view class="bd-row" wx:for="{{bonusBreakdown}}" wx:key="id">
-            <text class="bd-name">{{item.icon}} {{item.name}}</text>
+            <view class="bd-main">
+              <text class="bd-name">{{item.icon}} {{item.name}}</text>
+              <text class="bd-type bd-type-{{item.type}}">{{item.typeLabel}}</text>
+            </view>
             <view class="bd-bar"><view class="bd-progress" style="width: {{item.percent}}%"></view></view>
             <text class="bd-count">完成 {{item.completed}}/{{item.possible}} 次</text>
           </view>
@@ -100,7 +115,10 @@
         <view class="bd-group-title"><view class="icon icon-warning title-icon"></view>减分项</view>
         <block wx:if="{{penaltyBreakdown.length}}">
           <view class="bd-row bd-row-minus" wx:for="{{penaltyBreakdown}}" wx:key="id">
-            <text class="bd-name">{{item.icon}} {{item.name}}</text>
+            <view class="bd-main">
+              <text class="bd-name">{{item.icon}} {{item.name}}</text>
+              <text class="bd-type bd-type-{{item.type}}">{{item.typeLabel}}</text>
+            </view>
             <view class="bd-bar"><view class="bd-progress bd-progress-minus" style="width: {{item.percent}}%"></view></view>
             <text class="bd-count bd-count-minus">完成 {{item.completed}}/{{item.possible}} 次</text>
           </view>

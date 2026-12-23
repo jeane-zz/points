@@ -41,6 +41,9 @@ import {
   TaskSnapshot,
   ConfigShape,
   mergeConfigPatch,
+  getDayType,
+  DAY_TYPE_LABEL,
+  loadConfig,
 } from './data'
 
 describe('鼓励话术', () => {
@@ -497,5 +500,38 @@ describe('时区统一 todayCST / getWeekStart（R9/E5）', () => {
     expect(getWeekStart('2026-07-27')).toBe('2026-07-27')
     // 2026-07-29 为周三 -> 周一 2026-07-27
     expect(getWeekStart('2026-07-29')).toBe('2026-07-27')
+  })
+})
+
+describe('当前打卡类型 getDayType', () => {
+  it('工作日为上学日，周六周日为周末', () => {
+    expect(getDayType('2026-12-23')).toBe('school') // 周三
+    expect(getDayType('2026-12-26')).toBe('weekend') // 周六
+    expect(getDayType('2026-12-27')).toBe('weekend') // 周日
+    expect(DAY_TYPE_LABEL.school).toBe('上学日')
+    expect(DAY_TYPE_LABEL.weekend).toBe('周末')
+    expect(DAY_TYPE_LABEL.holiday).toBe('节假日')
+  })
+
+  it('配置了节假日规则的工作日判为节假日，周末优先于节假日', async () => {
+    const callFunction = wx.cloud.callFunction as unknown as jest.Mock
+    callFunction.mockImplementation((opts: { success?: (res: { result: unknown }) => void }) => {
+      opts.success?.({
+        result: {
+          ok: true,
+          data: { holidayRules: [{ date: '2026-12-24' }, { date: '2026-12-26' }] },
+        },
+      })
+    })
+    await loadConfig()
+    expect(getDayType('2026-12-24')).toBe('holiday') // 周四，命中午节假日规则
+    expect(getDayType('2026-12-26')).toBe('weekend') // 周六，周末优先
+    expect(getDayType('2026-12-23')).toBe('school')
+    // 恢复空配置，避免影响同文件后续（当前已在末尾）
+    callFunction.mockImplementation((opts: { success?: (res: { result: unknown }) => void }) => {
+      opts.success?.({ result: { ok: true, data: null } })
+    })
+    await loadConfig()
+    expect(getDayType('2026-12-24')).toBe('school')
   })
 })

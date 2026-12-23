@@ -58,7 +58,14 @@
 
 .bd-row { display: flex; align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .bd-row:last-child { border-bottom: none; }
-.bd-name { width: 90px; font-size: 14px; color: var(--text-1); font-weight: 600; flex-shrink: 0; }
+.bd-main { width: 120px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.bd-name { font-size: 13px; color: var(--text-1); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 项目类型标签：固定 / 加分 / 自定义 / 减分 */
+.bd-type { align-self: flex-start; font-size: 10px; line-height: 1.5; padding: 0 10rpx; border-radius: var(--r-pill); font-weight: 700; }
+.bd-type-fixed { color: #5B7BD5; background: #EAF0FF; }
+.bd-type-bonus { color: var(--coral-deep); background: var(--coral-soft); }
+.bd-type-custom { color: #C58B1E; background: #FFF4D9; }
+.bd-type-penalty { color: var(--mint-deep); background: #E4F7F1; }
 .bd-bar { flex: 1; height: 8px; background: var(--line); border-radius: var(--r-pill); overflow: hidden; margin: 0 var(--sp-3); }
 .bd-progress { height: 100%; border-radius: var(--r-pill); background: linear-gradient(90deg, #FFC4B0 0%, var(--coral) 100%); transition: width .3s ease; }
 .bd-row-minus .bd-progress { background: linear-gradient(90deg, #B8F0E0 0%, var(--mint) 100%); }
@@ -104,3 +111,32 @@
   color: #fff;
   box-shadow: var(--sh-btn);
 }
+
+/* 当前打卡类型条：上学日 / 周末 / 节假日 */
+.daytype-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-card);
+}
+.daytype-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 108rpx;
+  padding: 10rpx 16rpx;
+  border-radius: var(--r-md, 24rpx);
+  background: linear-gradient(135deg, #FFF3E6, #FFE6DA);
+}
+.daytype-weekend .daytype-chip { background: linear-gradient(135deg, #EAF6FF, #D9EEFF); }
+.daytype-holiday .daytype-chip { background: linear-gradient(135deg, #F1ECFF, #E3D9FF); }
+.daytype-icon { font-size: 36rpx; line-height: 1.2; }
+.daytype-name { font-size: 13px; font-weight: 800; color: var(--text-1); margin-top: 2rpx; }
+.daytype-info { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
+.daytype-date { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.daytype-note { font-size: 11px; color: var(--text-3); }
