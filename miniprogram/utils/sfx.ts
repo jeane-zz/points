@@ -19,7 +19,7 @@ function encourageFile(index: number): string {
 // 取消打卡时播放的“失败/泄气”音
 const FAIL_FILE = '/pkg-audio/assets/fail.mp3'
 // 背景音乐（循环播放）
-const BGM_FILE = '/pkg-audio/assets/bg.mp3'
+const BGM_FILE = '/pkg-audio/assets/bg.m4a'
 
 // ---------- 音效（单发：鼓励 / 失败）----------
 let audio: WechatMiniprogram.InnerAudioContext | null = null
