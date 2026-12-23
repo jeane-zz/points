@@ -6,7 +6,7 @@
     child-id="{{childId}}"
     title="{{title}}"
     has-more="{{hasMore}}"
-    footnote="认字小卡片 · 不限数量，想翻多少翻多少 · 认识/不认识会记下来"
+    footnote="认字小卡片 · 点「认识」后本组不再重复，到期自动来复习；「不认识」会留着重练"
     bind:nearend="onNearEnd"
     bind:loadmore="onLoadmore"
   />

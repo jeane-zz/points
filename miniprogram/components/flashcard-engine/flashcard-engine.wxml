@@ -36,7 +36,13 @@
     <view class="fe-answer-btn known" bindtap="onKnown">认识</view>
   </view>
 
-  <view class="fe-controls">
+  <view wx:else class="fe-empty">
+    <view class="fe-empty-icon">{{hasMore ? '⏳' : '🎉'}}</view>
+    <view class="fe-empty-title">{{hasMore ? '正在找下一张卡…' : '这一轮的新卡和复习都翻完啦'}}</view>
+    <view wx:if="{{!hasMore}}" class="fe-empty-sub">认识的卡到期后会再来复习，明天见～</view>
+  </view>
+
+  <view wx:if="{{current}}" class="fe-controls">
     <view class="fe-btn" bindtap="onPrev">‹ 上一个</view>
     <view class="fe-btn shuffle" bindtap="onShuffle">洗牌</view>
     <view class="fe-btn" bindtap="onNext">下一个 ›</view>

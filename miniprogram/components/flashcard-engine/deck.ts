@@ -1,53 +1,45 @@
 /**
- * 闪卡牌堆合并逻辑（纯函数，便于单测）。
- * 支持三种变化：
- * - reset：全新卡组，按掌握度重排并重置进度
- * - refresh：同一套卡（id 集合一致），只替换卡面内容，保持顺序与当前位置
- * - extend：旧卡全部保留并追加新卡，只对新卡做掌握度排序后接在末尾
+ * 闪卡牌堆会话逻辑（纯函数，便于单测）。
+ * 学习会话只展示「新卡 + 到期复习卡」：
+ * - 已认识/已作答且未到期的卡（nextReviewAt 未到）不进入当前牌堆，到期后才重新出现；
+ * - 答「认识」后由引擎从当前会话牌堆移除，学习流程正常往下推进；
+ * - 新卡/到期卡按掌握度排序：错卡优先 > 到期复习 > 新卡（保持原序）。
  */
 import { MasteryState, orderCardsByMastery } from '../../utils/mastery'
 
-export type DeckMergeMode = 'reset' | 'refresh' | 'extend'
-
-export interface DeckMergeResult<T> {
-  mode: DeckMergeMode
-  ordered: T[]
-  added: number
+/** 这张卡当前是否该出现在学习/复习牌堆里 */
+export function isCardDue(state: MasteryState | undefined, now: number): boolean {
+  if (!state || state.status === 'new') return true
+  if (typeof state.nextReviewAt !== 'number') return true
+  return state.nextReviewAt <= now
 }
 
-export function mergeOrderedDeck<T extends { id: string }>(
-  prev: T[],
-  raw: T[],
+/** 构建学习会话牌堆：只保留新卡与到期卡，并按掌握度排优先级 */
+export function buildSessionDeck<T extends { id: string }>(
+  cards: T[],
   states: Record<string, MasteryState>,
   now: number = Date.now()
-): DeckMergeResult<T> {
-  const list = Array.isArray(raw) ? raw : []
-  const old = Array.isArray(prev) ? prev : []
+): T[] {
+  const eligible = (Array.isArray(cards) ? cards : []).filter((card) => isCardDue(states[card.id], now))
+  return orderCardsByMastery(eligible, states, now)
+}
 
-  if (!old.length) {
-    return { mode: 'reset', ordered: orderCardsByMastery(list, states, now), added: list.length }
-  }
-
+/**
+ * 会话中追加新到达的一批卡（外层增量加载）：
+ * - 已有牌堆只刷新卡面，不改变顺序与当前位置；
+ * - 新卡里只追加「新卡或已到期」的卡，未到期的直接忽略；
+ * - 已从牌堆移除的卡（外层 items 仍会带着它）不会因为刷新被重新加回。
+ */
+export function mergeSessionDeck<T extends { id: string }>(
+  ordered: T[],
+  raw: T[],
+  newCards: T[],
+  states: Record<string, MasteryState>,
+  now: number = Date.now()
+): { ordered: T[]; appended: number } {
   const rawById = new Map<string, T>()
-  list.forEach((card) => rawById.set(card.id, card))
-
-  // 同一套卡：只刷新卡面，不改变顺序与当前位置
-  if (list.length === old.length && old.every((card) => rawById.has(card.id))) {
-    const ordered = old.map((card) => rawById.get(card.id) as T)
-    return { mode: 'refresh', ordered, added: 0 }
-  }
-
-  // 旧卡全部保留且出现新卡：新卡按掌握度排序后追加到末尾
-  if (list.length > old.length && old.every((card) => rawById.has(card.id))) {
-    const oldIds = new Set(old.map((card) => card.id))
-    const fresh = orderCardsByMastery(
-      list.filter((card) => !oldIds.has(card.id)),
-      states,
-      now
-    )
-    const ordered = old.map((card) => rawById.get(card.id) as T).concat(fresh)
-    return { mode: 'extend', ordered, added: fresh.length }
-  }
-
-  return { mode: 'reset', ordered: orderCardsByMastery(list, states, now), added: list.length }
+  ;(Array.isArray(raw) ? raw : []).forEach((card) => rawById.set(card.id, card))
+  const refreshed = (Array.isArray(ordered) ? ordered : []).map((card) => rawById.get(card.id) || card)
+  const fresh = buildSessionDeck(Array.isArray(newCards) ? newCards : [], states, now)
+  return { ordered: refreshed.concat(fresh), appended: fresh.length }
 }

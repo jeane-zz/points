@@ -167,6 +167,38 @@
 }
 .fe-answer-btn:active { transform: scale(0.96); }
 
+/* 牌堆暂时为空：等待下一批 / 今日已学完 */
+.fe-empty {
+  width: 100%;
+  min-height: 420rpx;
+  border-radius: 40rpx;
+  background: linear-gradient(180deg, #FFFDFB 0%, #FFEDE6 100%);
+  border: 3rpx solid rgba(255, 175, 163, 0.55);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+.fe-empty-icon {
+  font-size: 96rpx;
+  line-height: 1;
+  margin-bottom: 20rpx;
+}
+.fe-empty-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-1);
+  text-align: center;
+}
+.fe-empty-sub {
+  margin-top: 12rpx;
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: center;
+}
+
 /* 控制条 */
 .fe-controls {
   display: flex;

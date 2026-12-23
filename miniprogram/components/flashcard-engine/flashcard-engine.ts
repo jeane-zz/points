@@ -1,9 +1,11 @@
 // 通用闪卡引擎：翻卡 / 朗读 / 认识与不认识 / 本地掌握度调度 / 作答批量提交。
 // 只认统一 FlashcardItem 接口，不感知具体学科；汉字闪卡等模块作为适配层传入卡组。
 // 卡组支持增量追加（hasMore + loadmore/nearend 事件），不限制每天翻卡数量。
+// 会话牌堆只含「新卡 + 到期复习卡」：点「认识」后该卡移出本组牌堆，学习正常往下推进；
+// 未到期的卡不会再次出现，到了 nextReviewAt 的复习时间会重新进入牌堆。
 // 学习数据只写作答记录（云函数 db 的 submitLearningBatch），不写打卡、不计积分。
 import { FlashcardItem } from './types'
-import { mergeOrderedDeck } from './deck'
+import { buildSessionDeck, mergeSessionDeck } from './deck'
 import {
   AnswerItem,
   getLocalMastery,
@@ -20,6 +22,11 @@ const NEAR_END_GAP = 3
 const pendingByInstance = new WeakMap<object, AnswerItem[]>()
 interface DeckRuntime {
   pendingAdvance: boolean
+  // 已经见过的原始卡 id（外层 items 是累积数组，用它区分新到达的卡）
+  seenIds: Set<string>
+  ownerKey: string
+  loadmoreTimer: ReturnType<typeof setTimeout> | null
+  detached: boolean
 }
 const deckRuntimeByInstance = new WeakMap<object, DeckRuntime>()
 
@@ -35,7 +42,13 @@ function pendingOf(instance: object): AnswerItem[] {
 function runtimeOf(instance: object): DeckRuntime {
   let runtime = deckRuntimeByInstance.get(instance)
   if (!runtime) {
-    runtime = { pendingAdvance: false }
+    runtime = {
+      pendingAdvance: false,
+      seenIds: new Set<string>(),
+      ownerKey: '',
+      loadmoreTimer: null,
+      detached: false,
+    }
     deckRuntimeByInstance.set(instance, runtime)
   }
   return runtime
@@ -47,7 +60,7 @@ Component({
     moduleId: { type: String, value: 'hanzi' },
     childId: { type: String, value: '' },
     title: { type: String, value: '闪卡' },
-    footnote: { type: String, value: '认识 / 不认识都会记下来 · 答错的字会更快再出现' },
+    footnote: { type: String, value: '认识 / 不认识都会记下来 · 认识的卡到期自动来复习' },
     // 外层是否还有更多卡可追加；为 true 时翻到末尾会触发 loadmore 而不是回到第一张
     hasMore: { type: Boolean, value: false },
   },
@@ -72,9 +85,17 @@ Component({
 
   lifetimes: {
     attached() {
+      const runtime = runtimeOf(this as unknown as object)
+      runtime.detached = false
       this.applyCards()
     },
     detached() {
+      const runtime = runtimeOf(this as unknown as object)
+      runtime.detached = true
+      if (runtime.loadmoreTimer) {
+        clearTimeout(runtime.loadmoreTimer)
+        runtime.loadmoreTimer = null
+      }
       this.flushAnswers()
       stopTts()
     },
@@ -86,52 +107,93 @@ Component({
       const childId = this.properties.childId || ''
       const moduleId = this.properties.moduleId || 'hanzi'
       const states = childId ? getLocalMastery(childId, moduleId) : {}
-      const prev = this.data.ordered || []
       const runtime = runtimeOf(this as unknown as object)
-      const merged = mergeOrderedDeck(prev, raw, states)
+      const now = Date.now()
+      const ownerKey = `${childId}|${moduleId}`
+      const rawIds = raw.map((card) => card.id)
 
-      if (merged.mode === 'refresh') {
-        // 同一套卡内容更新：只换卡面，不重置位置
-        const index = Math.min(this.data.index, Math.max(0, merged.ordered.length - 1))
-        this.setData({
-          ordered: merged.ordered,
-          total: merged.ordered.length,
-          index,
-          current: merged.ordered[index] || null,
-        })
+      // 初始 props 为空：等外层 appendNextBatch 填充 cards 后再建牌堆
+      if (!raw.length) {
+        if (runtime.ownerKey !== ownerKey) runtime.ownerKey = ownerKey
         return
       }
 
-      if (merged.mode === 'extend') {
-        // 末尾追加新卡：保持已翻进度；若此前点「下一个」在等新卡，则顺势前进一张
-        const advance = runtime.pendingAdvance
+      const overlap = rawIds.some((id) => runtime.seenIds.has(id))
+      const reset = runtime.ownerKey !== ownerKey || (runtime.seenIds.size > 0 && !overlap)
+
+      if (reset) {
         runtime.pendingAdvance = false
-        const firstNew = prev.length
-        const index = advance ? Math.min(firstNew, merged.ordered.length - 1) : this.data.index
+        if (runtime.loadmoreTimer) {
+          clearTimeout(runtime.loadmoreTimer)
+          runtime.loadmoreTimer = null
+        }
+        runtime.ownerKey = ownerKey
+        runtime.seenIds = new Set(rawIds)
+        const ordered = buildSessionDeck(raw, states, now)
         this.setData({
-          ordered: merged.ordered,
-          total: merged.ordered.length,
-          index,
-          current: merged.ordered[index] || null,
-          flipped: advance ? false : this.data.flipped,
-          shownAt: advance ? Date.now() : this.data.shownAt,
+          ordered,
+          total: ordered.length,
+          index: 0,
+          current: ordered[0] || null,
+          flipped: false,
+          answered: 0,
+          known: 0,
+          shownAt: now,
         })
+        this.emitNearEndIfNeeded()
+        if (!ordered.length && this.properties.hasMore) this.scheduleLoadmore()
+        return
+      }
+
+      const newCards = raw.filter((card) => !runtime.seenIds.has(card.id))
+      rawIds.forEach((id) => runtime.seenIds.add(id))
+      const prev = this.data.ordered || []
+      const prevLen = prev.length
+      const merged = mergeSessionDeck(prev, raw, newCards, states, now)
+      const ordered = merged.ordered
+
+      if (!ordered.length) {
+        if (prevLen > 0 || newCards.length) {
+          this.setData({ ordered: [], total: 0, index: 0, current: null, flipped: false })
+        }
+        if (this.properties.hasMore) this.scheduleLoadmore()
+        return
+      }
+
+      if (merged.appended > 0) {
+        // 追加了可学的新卡/到期卡：若此前在等下一张（或牌堆原本为空），顺势前进到第一张新卡
+        if (runtime.pendingAdvance || prevLen === 0) {
+          runtime.pendingAdvance = false
+          const index = prevLen === 0 ? 0 : prevLen
+          this.setData({
+            ordered,
+            total: ordered.length,
+            index,
+            current: ordered[index] || null,
+            flipped: false,
+            shownAt: now,
+          })
+        } else {
+          const index = Math.min(this.data.index, ordered.length - 1)
+          this.setData({
+            ordered,
+            total: ordered.length,
+            index,
+            current: ordered[index] || null,
+          })
+        }
         this.emitNearEndIfNeeded()
         return
       }
 
-      runtime.pendingAdvance = false
+      // 本次只刷新了卡面（或新到达的卡都未到期）：保持当前位置
+      const index = Math.min(this.data.index, ordered.length - 1)
       this.setData({
-        ordered: merged.ordered,
-        total: merged.ordered.length,
-        index: 0,
-        current: merged.ordered[0] || null,
-        flipped: false,
-        answered: 0,
-        known: 0,
-        shownAt: Date.now(),
+        ordered,
+        total: ordered.length,
+        index,
+        current: ordered[index] || null,
       })
-      this.emitNearEndIfNeeded()
     },
 
     onFlip() {
@@ -203,8 +265,77 @@ Component({
       })
       this.triggerEvent('answer', { cardId: card.id, correct })
       this.flushIfNeeded()
-      if (!correct) wx.vibrateShort({ type: 'light' })
-      this.goNext()
+      if (correct) {
+        // 认识：本张移出当前牌堆，正常推进到下一张；到期后由复习调度重新带回
+        this.removeCurrentCard()
+      } else {
+        wx.vibrateShort({ type: 'light' })
+        this.goNext()
+      }
+    },
+
+    /** 从当前会话牌堆移除刚答对（认识）的卡，并推进到下一张 */
+    removeCurrentCard() {
+      const list = this.data.ordered
+      if (!list.length) return
+      const runtime = runtimeOf(this as unknown as object)
+      const idx = this.data.index
+      const ordered = list.slice()
+      ordered.splice(idx, 1)
+      const remaining = ordered.length
+      const now = Date.now()
+
+      if (!remaining) {
+        runtime.pendingAdvance = Boolean(this.properties.hasMore)
+        this.setData({
+          ordered: [],
+          total: 0,
+          index: 0,
+          current: null,
+          flipped: false,
+          shownAt: now,
+        })
+        if (this.properties.hasMore) this.scheduleLoadmore()
+        return
+      }
+
+      if (idx >= remaining) {
+        // 刚移走的是牌堆最后一张
+        if (this.properties.hasMore) {
+          runtime.pendingAdvance = true
+          const index = remaining - 1
+          this.setData({
+            ordered,
+            total: remaining,
+            index,
+            current: ordered[index],
+            flipped: false,
+            shownAt: now,
+          })
+          this.scheduleLoadmore()
+        } else {
+          this.setData({
+            ordered,
+            total: remaining,
+            index: 0,
+            current: ordered[0],
+            flipped: false,
+            shownAt: now,
+          })
+          this.emitNearEndIfNeeded()
+        }
+        return
+      }
+
+      this.setData({
+        ordered,
+        total: remaining,
+        index: idx,
+        current: ordered[idx],
+        flipped: false,
+        shownAt: now,
+      })
+      this.emitNearEndIfNeeded()
     },
 
     goNext() {
@@ -220,6 +351,17 @@ Component({
       const index = atLast ? 0 : this.data.index + 1
       this.setData({ index, current: list[index], flipped: false, shownAt: Date.now() })
       this.emitNearEndIfNeeded()
+    },
+
+    /** 当前会话牌堆暂时为空但外层还有卡：异步请求外层追加下一批（跳过已掌握未到期的批次） */
+    scheduleLoadmore() {
+      const runtime = runtimeOf(this as unknown as object)
+      if (runtime.loadmoreTimer || runtime.detached) return
+      runtime.loadmoreTimer = setTimeout(() => {
+        runtime.loadmoreTimer = null
+        if (runtime.detached) return
+        if (!this.data.ordered.length && this.properties.hasMore) this.triggerEvent('loadmore')
+      }, 0)
     },
 
     /** 接近牌堆尾部时通知外层提前追加下一批，减少翻到底等待 */

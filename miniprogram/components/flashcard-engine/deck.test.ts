@@ -1,44 +1,72 @@
-import { mergeOrderedDeck } from './deck'
+import { buildSessionDeck, isCardDue, mergeSessionDeck } from './deck'
+import { MasteryState } from '../../utils/mastery'
 
 interface Card {
   id: string
   text?: string
 }
 
-describe('mergeOrderedDeck', () => {
+const NOW = Date.parse('2026-12-23T10:00:00+08:00')
+
+const state = (patch: Partial<MasteryState>): MasteryState => ({
+  status: 'learning',
+  knownCount: 1,
+  streak: 1,
+  lastKnownDate: '2026-12-23',
+  wrongCount: 0,
+  reviewRound: 0,
+  masteredAt: null,
+  nextReviewAt: NOW + 24 * 3600 * 1000,
+  ...patch,
+})
+
+describe('闪卡会话牌堆 deck', () => {
   const a: Card = { id: 'a' }
   const b: Card = { id: 'b' }
   const c: Card = { id: 'c' }
 
-  it('空牌堆走 reset 并按掌握度排序', () => {
-    const res = mergeOrderedDeck<Card>([], [a, b], { b: { status: 'learning', wrongCount: 1, nextReviewAt: 1 } as never })
-    expect(res.mode).toBe('reset')
-    // 未到期/新卡维持原序；此处仅验证不炸且完整返回
-    expect(res.ordered.map((x) => x.id).sort()).toEqual(['a', 'b'])
+  test('isCardDue：新卡/无记录/到期卡可学，已作答未到期不出现', () => {
+    expect(isCardDue(undefined, NOW)).toBe(true)
+    expect(isCardDue(state({ status: 'new', nextReviewAt: NOW + 1000 }), NOW)).toBe(true)
+    expect(isCardDue(state({ nextReviewAt: NOW - 1 }), NOW)).toBe(true)
+    expect(isCardDue(state({ nextReviewAt: NOW }), NOW)).toBe(true)
+    expect(isCardDue(state({ nextReviewAt: NOW + 1 }), NOW)).toBe(false)
   })
 
-  it('同一套卡只会 refresh，保持原顺序与内容更新', () => {
-    const prev = [a, b]
-    const raw = [{ id: 'b', text: '新' }, { id: 'a', text: '新' }]
-    const res = mergeOrderedDeck<Card>(prev, raw, {})
-    expect(res.mode).toBe('refresh')
-    expect(res.ordered.map((x) => x.id)).toEqual(['a', 'b'])
+  test('buildSessionDeck：过滤未到期卡，到期错卡优先、其次到期复习、最后新卡保序', () => {
+    const states: Record<string, MasteryState> = {
+      a: state({ wrongCount: 1, nextReviewAt: NOW - 10 }),
+      b: state({ nextReviewAt: NOW - 5 }),
+      c: state({ nextReviewAt: NOW + 1000 }),
+    }
+    const cards: Card[] = [{ id: 'n1' }, c, b, a, { id: 'n2' }]
+    expect(buildSessionDeck(cards, states, NOW).map((x) => x.id)).toEqual(['a', 'b', 'n1', 'n2'])
+  })
+
+  test('buildSessionDeck：全部未到期时返回空牌堆', () => {
+    const states: Record<string, MasteryState> = {
+      a: state({ nextReviewAt: NOW + 1000 }),
+      b: state({ nextReviewAt: NOW + 1000 }),
+    }
+    expect(buildSessionDeck([a, b], states, NOW)).toEqual([])
+  })
+
+  test('mergeSessionDeck：刷新卡面不改顺序，新卡只追加新卡/到期卡', () => {
+    const raw = [{ id: 'a', text: '新' }, { id: 'b', text: '新' }, c]
+    const res = mergeSessionDeck<Card>([a, b], raw, [c], {}, NOW)
+    expect(res.appended).toBe(1)
+    expect(res.ordered.map((x) => x.id)).toEqual(['a', 'b', 'c'])
     expect(res.ordered[0].text).toBe('新')
   })
 
-  it('追加新卡走 extend，旧卡顺序不变且新卡在末尾', () => {
-    const prev = [a, b]
-    const res = mergeOrderedDeck<Card>(prev, [a, b, c], {
-      c: { status: 'learning', wrongCount: 1, nextReviewAt: 1 } as never,
-    })
-    expect(res.mode).toBe('extend')
-    expect(res.added).toBe(1)
-    expect(res.ordered.map((x) => x.id)).toEqual(['a', 'b', 'c'])
-  })
-
-  it('旧卡被替换成另一套时走 reset', () => {
-    const res = mergeOrderedDeck<Card>([a, b], [b, c], {})
-    expect(res.mode).toBe('reset')
-    expect(res.ordered.map((x) => x.id)).toEqual(['b', 'c'])
+  test('mergeSessionDeck：新到达但未到期的卡不追加，刷新不会把已移除的卡加回', () => {
+    const states: Record<string, MasteryState> = {
+      c: state({ nextReviewAt: NOW + 1000 }),
+    }
+    // 牌堆里 a 已因「认识」被移除；raw 仍带着旧 a/b 并新增了未到期的 c
+    const raw = [a, b, c]
+    const res = mergeSessionDeck<Card>([b], raw, [c], states, NOW)
+    expect(res.appended).toBe(0)
+    expect(res.ordered.map((x) => x.id)).toEqual(['b'])
   })
 })
