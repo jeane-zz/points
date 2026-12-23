@@ -33,8 +33,9 @@ function parseDoc(file) {
     if (!s.startsWith('|')) continue
     const cells = s.replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
     if (cells.length !== 5) continue
-    const [char, , meaning] = cells
-    if (!char || char.length !== 1 || char === '字' || /^[-:\s]+$/.test(char)) continue
+    const [char, pinyin, meaning] = cells
+    if (char === '字' && pinyin === '拼音') continue
+    if (!char || char.length !== 1 || /^[-:\s]+$/.test(char)) continue
     if (meaning) meanings.set(char, meaning)
   }
   return meanings

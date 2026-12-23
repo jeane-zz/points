@@ -6,7 +6,7 @@
 import { HANZI_CARDS, HanziCard } from '../components/hanzi-flashcard/cards'
 import { getLearningDay } from '../components/hanzi-flashcard/wordbank'
 
-export const HANZI_CONTENT_VERSION = 'v3'
+export const HANZI_CONTENT_VERSION = 'v4'
 const CACHE_PREFIX = `hanzi:day:${HANZI_CONTENT_VERSION}:`
 
 const SEED_BY_CHAR = new Map<string, HanziCard>(
@@ -16,7 +16,7 @@ const SEED_BY_CHAR = new Map<string, HanziCard>(
 /** 本地兜底卡：已有详卡直接用，其余字保留字 + 空字段（可 TTS 朗读） */
 export function makeFallbackCard(char: string): HanziCard {
   const seed = SEED_BY_CHAR.get(char)
-  return seed ? { ...seed } : { char, pinyin: '', meaning: '', words: [], emoji: '' }
+  return seed ? { ...seed } : { char, pinyin: '', meaning: '', example: '', words: [], emoji: '' }
 }
 
 interface ContentResponse {

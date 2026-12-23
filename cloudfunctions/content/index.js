@@ -38,6 +38,7 @@ exports.main = async (event) => {
       char: doc.char,
       pinyin: doc.pinyin || '',
       meaning: doc.meaning || '',
+      example: doc.example || '',
       words: Array.isArray(doc.words) ? doc.words : [],
       emoji: doc.emoji || '',
     }))

@@ -27,7 +27,7 @@
 .fe-card {
   position: relative;
   width: 100%;
-  height: 540rpx;
+  height: 660rpx;
   border-radius: 40rpx;
   background: linear-gradient(180deg, #FFFDFB 0%, #FFEDE6 100%);
   border: 3rpx solid rgba(255, 175, 163, 0.55);
@@ -108,6 +108,14 @@
   color: var(--text-1);
   opacity: 0.92;
   max-width: 90%;
+}
+.fe-example {
+  margin-top: 12rpx;
+  max-width: 92%;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-2);
 }
 .fe-words {
   display: flex;

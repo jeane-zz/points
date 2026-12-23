@@ -54,6 +54,7 @@ function toFlashcardItem(card: HanziCard): FlashcardItem {
       pinyin: card.pinyin,
       main: card.char,
       meaning: card.meaning,
+      example: card.example,
       words: card.words,
     },
     speakText: card.char,

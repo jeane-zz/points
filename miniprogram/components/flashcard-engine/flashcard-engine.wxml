@@ -21,6 +21,7 @@
       <view class="fe-char small">{{current.back.main || current.front.main}}</view>
       <block wx:if="{{current.back.meaning || (current.back.words && current.back.words.length)}}">
         <view wx:if="{{current.back.meaning}}" class="fe-meaning">{{current.back.meaning}}</view>
+        <view wx:if="{{current.back.example}}" class="fe-example">例：{{current.back.example}}</view>
         <view wx:if="{{current.back.words && current.back.words.length}}" class="fe-words">
           <text wx:for="{{current.back.words}}" wx:key="*this" class="fe-word">{{item}}</text>
         </view>

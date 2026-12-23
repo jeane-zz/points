@@ -12,6 +12,7 @@ export interface FlashcardItem {
     pinyin?: string
     main?: string
     meaning?: string
+    example?: string
     words?: string[]
   }
   /** 朗读文本；缺省用正面主文本 */

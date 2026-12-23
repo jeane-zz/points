@@ -25,8 +25,9 @@ describe('汉字闪卡内容加载器', () => {
   it('本地兜底卡：已有详卡沿用种子，其余字保留字与空字段', () => {
     expect(makeFallbackCard('一').pinyin).toBe('yī')
     expect(makeFallbackCard('天').words).toEqual(['天空', '今天', '天气'])
+    expect(makeFallbackCard('天').example).toBeTruthy()
     expect(makeFallbackCard('猩')).toEqual({
-      char: '猩', pinyin: '', meaning: '', words: [], emoji: '',
+      char: '猩', pinyin: '', meaning: '', example: '', words: [], emoji: '',
     })
   })
 
