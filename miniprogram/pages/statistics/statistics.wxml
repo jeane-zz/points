@@ -32,6 +32,26 @@
     </view>
   </view>
 
+  <!-- 本周学习块：从作答记录与掌握度派生，与打卡块并列不混算 -->
+  <view class="section">
+    <view class="section-title">本周学习</view>
+    <view class="learn-row">
+      <view class="learn-cell">
+        <text class="learn-num">{{weeklyLearning.literacyCount}}</text>
+        <text class="learn-label">新掌握字</text>
+      </view>
+      <view class="learn-cell">
+        <text class="learn-num">{{weeklyLearning.accuracyPct}}</text>
+        <text class="learn-label">正确率</text>
+      </view>
+      <view class="learn-cell">
+        <text class="learn-num">{{weeklyLearning.durationMin}}</text>
+        <text class="learn-label">学习分钟</text>
+      </view>
+    </view>
+    <view class="learn-note">学习数据只用于回看 · 不计积分、不挂钩打卡</view>
+  </view>
+
   <!-- 近 7 天趋势 -->
   <view class="section">
     <view class="section-title">近 7 天趋势</view>

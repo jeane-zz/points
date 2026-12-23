@@ -2,7 +2,8 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/miniprogram'],
+  roots: ['<rootDir>/miniprogram', '<rootDir>/cloudfunctions/db/test'],
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/cloudfunctions/db/test/invite.test.js'],
   testMatch: ['**/?(*.)+(spec|test).[tj]s?(x)'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   transform: {

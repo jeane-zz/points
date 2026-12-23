@@ -13,6 +13,7 @@ import {
   DailyScorePoint,
   TaskBreakdownItem,
 } from '../../utils/data'
+import { fetchWeeklyLearning, getWeekRangeKey, toWeeklyLearningView, WeeklyLearningView } from '../../utils/weekly'
 
 interface Bar extends DailyScorePoint {
   heightPct: number // 0~100
@@ -67,6 +68,12 @@ Page({
     breakdown: [] as BreakdownRow[],
     bonusBreakdown: [] as BreakdownRow[], // 加分项明细（固定项 + bonus）
     penaltyBreakdown: [] as BreakdownRow[], // 减分项明细
+    weeklyLearning: {
+      literacyCount: 0,
+      accuracyPct: '—',
+      durationMin: 0,
+      answerCount: 0,
+    } as WeeklyLearningView, // 本周学习块（与打卡块并列、不混算）
   },
 
   onShow() {
@@ -104,8 +111,19 @@ Page({
         monthHasData: monthPoints.some((p) => p.score > 0),
       })
       this.loadBreakdown()
+      void this.loadWeeklyLearning(userId)
     } finally {
       if (firstLoad) wx.hideLoading()
+    }
+  },
+
+  async loadWeeklyLearning(childId: string) {
+    try {
+      const { weekStart, weekEnd } = getWeekRangeKey(new Date())
+      const summary = await fetchWeeklyLearning(childId, weekStart, weekEnd)
+      this.setData({ weeklyLearning: toWeeklyLearningView(summary) })
+    } catch (e) {
+      console.warn('loadWeeklyLearning failed', e)
     }
   },
 

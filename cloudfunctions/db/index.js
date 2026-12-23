@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const { generateCode, isValidCode } = require('./lib/invite')
+const { createLearningStore } = require('./lib/learning')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -570,11 +571,90 @@ async function ensureSpectatorsIndexes() {
   }
 }
 
+// 学习方向 4 张集合（规格 4.1-B，沿用本项目小写复数命名惯例）：
+// 与打卡方向物理分表，familyId 与 childId 必填且由云函数注入/校验。
+const LEARNING_COLLECTIONS = ['answerRecords', 'progress', 'cardMasteries', 'assessments']
+
+async function ensureLearningCollections() {
+  const created = []
+  for (const name of LEARNING_COLLECTIONS) {
+    try {
+      await db.createCollection(name)
+      created.push(name)
+    } catch (e) {
+      // 集合已存在或运行时不支持 createCollection：幂等跳过
+    }
+  }
+  return created
+}
+
+async function ensureLearningIndexes() {
+  const asc = (name) => ({ name, direction: 'asc' })
+  const indexes = [
+    {
+      collectionName: 'answerRecords',
+      name: 'idx_answerRecords_family_child_module_at',
+      keys: [asc('familyId'), asc('childId'), asc('moduleId'), asc('at')],
+      unique: false,
+    },
+    {
+      collectionName: 'progress',
+      name: 'idx_progress_unique',
+      keys: [asc('familyId'), asc('childId'), asc('moduleId')],
+      unique: true,
+    },
+    {
+      collectionName: 'progress',
+      name: 'idx_progress_family_child',
+      keys: [asc('familyId'), asc('childId')],
+      unique: false,
+    },
+    {
+      collectionName: 'cardMasteries',
+      name: 'idx_cardMasteries_unique',
+      keys: [asc('familyId'), asc('childId'), asc('cardId')],
+      unique: true,
+    },
+    {
+      collectionName: 'cardMasteries',
+      name: 'idx_cardMasteries_due',
+      keys: [asc('familyId'), asc('childId'), asc('nextReviewAt')],
+      unique: false,
+    },
+    {
+      collectionName: 'assessments',
+      name: 'idx_assessments_family_child_createdAt',
+      keys: [asc('familyId'), asc('childId'), asc('createdAt')],
+      unique: false,
+    },
+  ]
+  const created = []
+  for (const idx of indexes) {
+    try {
+      await db.createIndex({
+        collectionName: idx.collectionName,
+        name: idx.name,
+        keys: idx.keys,
+        unique: idx.unique,
+      })
+      created.push(`${idx.collectionName}:${idx.name}`)
+    } catch (e) {
+      // 索引已存在或运行时不支持 createIndex：幂等跳过
+    }
+  }
+  return created
+}
+
 // 一次性初始化集合与索引（运维/预热用），不依赖家庭身份
 async function initCollections() {
   await ensureSpectatorsCollection()
   await ensureSpectatorsIndexes()
-  return ok({ created: ['spectators'], indexed: ['openid', 'familyId', 'openid+familyId'] })
+  const created = await ensureLearningCollections()
+  const indexed = await ensureLearningIndexes()
+  return ok({
+    created: ['spectators'].concat(created),
+    indexed: ['openid', 'familyId', 'openid+familyId'].concat(indexed),
+  })
 }
 
 const DEFAULT_BUDGET_PLAN = { enabled: false, allocations: { cash: 30, thing: 40, fun: 30 } }
@@ -1243,6 +1323,36 @@ exports.main = async (event) => {
       if (action === 'revokeRedemption') return await revokeRedemption(access, event.userId, event.redemptionId)
       if (action === 'getSpectators') return ok(await getSpectators(access.member))
       if (action === 'removeSpectator') return await removeSpectator(access.member, event.openid)
+    }
+
+    // —— 学习侧业务动作（与打卡方向隔离；familyId 服务端注入，childId 校验归属）——
+    const LEARNING_ACTIONS = [
+      'submitLearningBatch', 'getDueCards', 'getProgress',
+      'getWeeklyLearning', 'saveAssessment', 'getAssessment',
+    ]
+    if (LEARNING_ACTIONS.indexOf(action) >= 0) {
+      const targetFamilyId = event.familyId || (member ? member.familyId : null)
+      if (!targetFamilyId) return fail('未指定家庭')
+      const access = await resolveFamilyAccess(OPENID, targetFamilyId)
+      if (!access) return fail('无权访问该家庭')
+      const childId = event.childId
+      if (!childId || typeof childId !== 'string') return fail('缺少 childId')
+      const cfgRes = await db.collection('familyConfig').doc(targetFamilyId).get().catch(() => null)
+      const users = cfgRes && cfgRes.data && Array.isArray(cfgRes.data.users) ? cfgRes.data.users : []
+      if (!users.some((u) => u && u.id === childId)) return fail('无权访问该孩子')
+      const store = createLearningStore(db, _, OPENID)
+      if (action === 'submitLearningBatch') {
+        if (access.kind !== 'member') return fail('仅家庭成员可操作')
+        return await store.submitLearningBatch(targetFamilyId, childId, event)
+      }
+      if (action === 'saveAssessment') {
+        if (access.kind !== 'member') return fail('仅家庭成员可操作')
+        return await store.saveAssessment(targetFamilyId, childId, event.recommended, event.confirmed)
+      }
+      if (action === 'getDueCards') return await store.getDueCards(targetFamilyId, childId, event.limit)
+      if (action === 'getProgress') return await store.getProgress(targetFamilyId, childId, event.moduleId)
+      if (action === 'getWeeklyLearning') return await store.getWeeklyLearning(targetFamilyId, childId, event.weekStart, event.weekEnd)
+      if (action === 'getAssessment') return await store.getAssessment(targetFamilyId, childId)
     }
 
     // —— 本家庭专属管理（要求有 home 成员）——
