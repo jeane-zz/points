@@ -19,3 +19,16 @@ Thumbs.db
 # personal documents
 .resume/
 .resume_副本/
+
+# project docs / reference material (local only)
+probe/
+资料/
+小程序项目档案.md
+已定事项归档.md
+幼小衔接内容清单.md
+需求规格总表.md
+docs/superpowers/plans/2026-12-23-*.md
+
+# workbench local state
+.workbuddy/
+.wbapp_*.genie
