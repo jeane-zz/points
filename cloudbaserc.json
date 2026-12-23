@@ -1,6 +1,6 @@
 {
-  "envId": "{{env.ENV_ID}}",
-  "functionRoot": "./functions",
+  "envId": "cloud1-d1gqdf46jde894b38",
+  "functionRoot": "./cloudfunctions",
   "functions": [],
   "ai": {
     "defaultAgent": "{{env.AI_DEFAULT_AGENT}}",

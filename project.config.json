@@ -46,10 +46,11 @@
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "cli-agent-run"
+        "value": "cli-agent-run",
+        "type": "folder"
       }
-    ]
+    ],
+    "include": []
   },
   "appid": "wx1a5b78df4f6dc530",
   "cloudfunctionTemplateRoot": "cloudfunctionTemplate/",

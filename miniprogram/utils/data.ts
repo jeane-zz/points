@@ -1584,7 +1584,7 @@ export function getDateRange() {
 // 一律以东八区日期为准，避免非东八区设备展示与归日口径不一致（R9）
 export function getStatsRangeLabels(): { daily: string; weekly: string; monthly: string } {
   const todayKey = todayCST()
-  const [y, m, d] = todayKey.split('-').map(Number)
+  const [, m, d] = todayKey.split('-').map(Number)
   const md = (mm: number, dd: number) => `${mm}/${dd}`
   const weekStartKey = getWeekStart(todayKey)
   const [wy, wm, wd] = weekStartKey.split('-').map(Number)
