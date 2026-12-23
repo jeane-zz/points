@@ -22,6 +22,7 @@
     "miniprogram/utils/**/*.ts",
     "miniprogram/components/hanzi-flashcard/wordbank.ts",
     "miniprogram/components/hanzi-flashcard/cards.ts",
+    "miniprogram/components/flashcard-engine/*.ts",
     "typings/**/*.d.ts"
   ],
   "exclude": [

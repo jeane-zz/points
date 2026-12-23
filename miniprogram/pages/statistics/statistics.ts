@@ -13,7 +13,7 @@ import {
   DailyScorePoint,
   TaskBreakdownItem,
 } from '../../utils/data'
-import { fetchWeeklyLearning, getWeekRangeKey, toWeeklyLearningView, WeeklyLearningView } from '../../utils/weekly'
+import { fetchWeeklyLearning, fetchLearningOverview, getWeekRangeKey, toWeeklyLearningView, LearningOverview, WeeklyLearningView } from '../../utils/weekly'
 
 interface Bar extends DailyScorePoint {
   heightPct: number // 0~100
@@ -25,6 +25,7 @@ interface BreakdownRow extends TaskBreakdownItem {
 }
 
 type Period = 7 | 30
+type Section = 'checkin' | 'game'
 
 // 把每日得分数组转成带柱高百分比的柱子数据
 function toBars(points: DailyScorePoint[]): Bar[] {
@@ -53,6 +54,8 @@ Page({
   records: [] as DailyRecord[],
 
   data: {
+    // 分区：打卡统计（积分/趋势/明细）与游戏学习（识字等学习数据）分开展示，互不混算
+    activeSection: 'checkin' as Section,
     stats: { daily: { date: '', score: 0 }, weekly: 0, monthly: 0 },
     bpStats: {
       daily: { bonus: 0, penalty: 0 },
@@ -73,7 +76,13 @@ Page({
       accuracyPct: '—',
       durationMin: 0,
       answerCount: 0,
-    } as WeeklyLearningView, // 本周学习块（与打卡块并列、不混算）
+    } as WeeklyLearningView, // 游戏区：本周学习块（与打卡块不混算）
+    learningOverview: {
+      totalAnswers: 0,
+      correctAnswers: 0,
+      accuracyPct: '—',
+      level: 1,
+    } as LearningOverview, // 游戏区：累计学习概况（来自 progress）
   },
 
   onShow() {
@@ -111,10 +120,23 @@ Page({
         monthHasData: monthPoints.some((p) => p.score > 0),
       })
       this.loadBreakdown()
-      void this.loadWeeklyLearning(userId)
+      if (this.data.activeSection === 'game') void this.loadGameStats(userId)
     } finally {
       if (firstLoad) wx.hideLoading()
     }
+  },
+
+  // 分区切换：打卡区数据已随页面加载；游戏区数据按需从云端拉取
+  onSectionChange(e: WechatMiniprogram.TouchEvent) {
+    const section = e.currentTarget.dataset.section as Section
+    if (!section || section === this.data.activeSection) return
+    this.setData({ activeSection: section })
+    if (section === 'game') void this.loadGameStats(getCurrentUserId())
+  },
+
+  async loadGameStats(childId: string) {
+    if (!childId) return
+    await Promise.all([this.loadWeeklyLearning(childId), this.loadLearningOverview(childId)])
   },
 
   async loadWeeklyLearning(childId: string) {
@@ -124,6 +146,15 @@ Page({
       this.setData({ weeklyLearning: toWeeklyLearningView(summary) })
     } catch (e) {
       console.warn('loadWeeklyLearning failed', e)
+    }
+  },
+
+  async loadLearningOverview(childId: string) {
+    try {
+      const overview = await fetchLearningOverview(childId)
+      this.setData({ learningOverview: overview })
+    } catch (e) {
+      console.warn('loadLearningOverview failed', e)
     }
   },
 

@@ -59,3 +59,37 @@ export async function fetchWeeklyLearning(
 ): Promise<WeeklyLearningSummary> {
   return callDb<WeeklyLearningSummary>('getWeeklyLearning', { childId, weekStart, weekEnd })
 }
+
+export interface ProgressItem {
+  moduleId: string
+  level: number
+  totalAnswers: number
+  correctAnswers: number
+}
+
+export interface LearningOverview {
+  totalAnswers: number
+  correctAnswers: number
+  accuracyPct: string
+  level: number
+}
+
+/** 累计学习汇总：各模块作答量、正确率与等级（纯函数） */
+export function toLearningOverview(list: ProgressItem[] | undefined): LearningOverview {
+  const items = Array.isArray(list) ? list : []
+  const totalAnswers = items.reduce((s, p) => s + (Number(p.totalAnswers) || 0), 0)
+  const correctAnswers = items.reduce((s, p) => s + (Number(p.correctAnswers) || 0), 0)
+  const maxLevel = items.reduce((m, p) => Math.max(m, Number(p.level) || 1), 0)
+  return {
+    totalAnswers,
+    correctAnswers,
+    accuracyPct: totalAnswers ? `${Math.round((correctAnswers / totalAnswers) * 100)}%` : '—',
+    level: maxLevel || 1,
+  }
+}
+
+/** 从云端读取累计学习概况（数据来源：progress） */
+export async function fetchLearningOverview(childId: string): Promise<LearningOverview> {
+  const res = await callDb<{ progress?: ProgressItem[] }>('getProgress', { childId })
+  return toLearningOverview(res && res.progress)
+}

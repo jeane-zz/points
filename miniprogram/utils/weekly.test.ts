@@ -1,4 +1,4 @@
-import { getWeekRangeKey, toWeeklyLearningView, buildWeeklyLearning } from './weekly'
+import { getWeekRangeKey, toWeeklyLearningView, buildWeeklyLearning, toLearningOverview } from './weekly'
 import { WeeklyLearningSummary } from './mastery'
 
 describe('weekly 周报学习块', () => {
@@ -40,5 +40,20 @@ describe('weekly 周报学习块', () => {
       studyDuration: 2500,
       answerCount: 3,
     })
+  })
+
+  test('累计学习概况：汇总各模块作答量、正确率与最高等级', () => {
+    expect(toLearningOverview(undefined)).toEqual({
+      totalAnswers: 0,
+      correctAnswers: 0,
+      accuracyPct: '—',
+      level: 1,
+    })
+    expect(
+      toLearningOverview([
+        { moduleId: 'hanzi', level: 2, totalAnswers: 30, correctAnswers: 27 },
+        { moduleId: 'pinyin', level: 3, totalAnswers: 10, correctAnswers: 6 },
+      ])
+    ).toEqual({ totalAnswers: 40, correctAnswers: 33, accuracyPct: '83%', level: 3 })
   })
 })

@@ -5,6 +5,9 @@
     module-id="{{moduleId}}"
     child-id="{{childId}}"
     title="{{title}}"
-    footnote="认字小卡片 · 随便翻，不限次数 · 认识/不认识会记下来"
+    has-more="{{hasMore}}"
+    footnote="认字小卡片 · 不限数量，想翻多少翻多少 · 认识/不认识会记下来"
+    bind:nearend="onNearEnd"
+    bind:loadmore="onLoadmore"
   />
 </view>
