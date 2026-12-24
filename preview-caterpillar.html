@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>毛毛虫吃豆豆 · 动效预览</title>
+<style>
+  body { margin: 0; padding: 24px; background: #FFFAF5; font-family: -apple-system, "PingFang SC", sans-serif; }
+  .wrap { width: 654px; margin: 0 auto; }
+  .demo-label { font-size: 22px; font-weight: 700; color: #8C827A; margin: 20px 4px 8px; }
+  .demo-note { font-size: 16px; color: #B5ACA4; margin: 4px 4px 24px; }
+  /* 与 miniprogram/components/caterpillar/caterpillar.wxss 一致：rpx 按 1:1 映射 px、字号 ×2 便于预览 */
+  .cat-strip { position: relative; height: 160px; margin-bottom: 20px; border-radius: 32px; overflow: hidden; }
+  .cat-strip.tone-coral { background: linear-gradient(180deg, #FFF8F5 0%, #FFEBE4 100%); }
+  .cat-strip.tone-mint { background: linear-gradient(180deg, #F3FBF7 0%, #E1F6EA 100%); }
+  .cat-strip.is-full { box-shadow: inset 0 0 0 3px rgba(124, 205, 125, 0.55); }
+  .cat-ground { position: absolute; left: -10%; right: -10%; bottom: -18px; height: 62px; border-radius: 50%; background: rgba(143, 206, 128, 0.26); }
+  .cat-strip::before { content: ''; position: absolute; left: 28px; right: 28px; top: 66px; height: 4px; background-image: radial-gradient(circle, rgba(130, 175, 115, 0.34) 2px, transparent 2px); background-size: 16px 4px; background-repeat: repeat-x; }
+  .cat-badge { position: absolute; top: 14px; right: 20px; z-index: 40; font-size: 22px; font-weight: 700; color: #FF8577; }
+  .tone-mint .cat-badge { color: #3E9B6E; }
+  .cat-pos { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  /* 豆豆 */
+  .cat-bean { position: absolute; left: -22px; top: 46px; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #EAF9B4 0%, #BCE773 52%, #85CF58 100%); box-shadow: 0 6px 10px rgba(110, 170, 70, 0.25), inset -4px -5px 0 rgba(90, 140, 50, 0.12); }
+  .cat-bean.eaten { transform: scale(0.1); opacity: 0; }
+  .cat-bean-leaf { position: absolute; left: 14px; top: -8px; width: 16px; height: 12px; border-radius: 50% 0 50% 50%; background: #7FC95E; transform: rotate(-28deg); }
+  .cat-bean-shine { position: absolute; left: 8px; top: 8px; width: 11px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.65); transform: rotate(-30deg); }
+  /* 体节 */
+  .cat-seg { position: absolute; left: -30px; top: 36px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(145deg, #B4EA9A 0%, #7ED188 60%, #67C07A 100%); box-shadow: 0 6px 10px rgba(96, 160, 100, 0.22), inset -4px -6px 0 rgba(60, 130, 80, 0.10); }
+  .cat-seg::after { content: ''; position: absolute; left: 12px; top: 10px; width: 16px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); transform: rotate(-25deg); }
+  .cat-seg.shade-1 { background: linear-gradient(145deg, #C0EFA6 0%, #86D68D 60%, #6EC47D 100%); }
+  .cat-seg.shade-2 { background: linear-gradient(145deg, #ACE391 0%, #77CB83 60%, #60B974 100%); }
+  /* 脑袋 */
+  .cat-head-tilt { position: absolute; left: -42px; top: 26px; width: 84px; height: 84px; transform-origin: 50% 80%; }
+  .cat-head { position: relative; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(145deg, #B9EC9E 0%, #7BD186 55%, #63BE77 100%); box-shadow: 0 8px 14px rgba(96, 160, 100, 0.28), inset -6px -8px 0 rgba(60, 130, 80, 0.12); }
+  .cat-head-tilt.oops { transform: translateX(-6px) rotate(-5deg); }
+  .cat-antenna { position: absolute; top: -18px; width: 4px; height: 26px; background: #6FC27A; border-radius: 4px; transform-origin: bottom center; }
+  .cat-antenna::after { content: ''; position: absolute; top: -12px; left: -6px; width: 16px; height: 16px; border-radius: 50%; background: #FFC66D; box-shadow: 0 2px 4px rgba(180, 120, 40, 0.25); }
+  .cat-antenna.left { left: 28px; transform: rotate(-24deg); }
+  .cat-antenna.right { left: 52px; transform: rotate(24deg); }
+  .cat-eye { position: absolute; top: 22px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.08); }
+  .cat-eye.left { left: 36px; }
+  .cat-eye.right { left: 58px; }
+  .cat-pupil { position: absolute; right: 4px; bottom: 4px; width: 10px; height: 10px; border-radius: 50%; background: #4A3F38; }
+  .cat-cheek { position: absolute; top: 46px; width: 14px; height: 9px; border-radius: 50%; background: rgba(255, 138, 138, 0.55); }
+  .cat-cheek.left { left: 26px; }
+  .cat-cheek.right { left: 68px; }
+  .cat-mouth { position: absolute; left: 48px; top: 46px; width: 18px; height: 11px; border-bottom: 4px solid #4A3F38; border-radius: 0 0 50% 50%; box-sizing: border-box; transform: rotate(4deg); }
+  .cat-burst { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 45; }
+  .cat-burst text { position: absolute; left: -40px; top: 4px; width: 80px; text-align: center; font-size: 30px; font-weight: 800; color: #3E9B6E; text-shadow: 0 2px 6px rgba(255, 255, 255, 0.9); opacity: 0.85; }
+  .cat-full-tip { position: absolute; left: 50%; top: 12px; z-index: 50; transform: translateX(-50%); padding: 4px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); font-size: 24px; font-weight: 800; color: #3E9B6E; white-space: nowrap; box-shadow: 0 4px 10px rgba(96, 160, 100, 0.18); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-label">① 起点：只有脑袋，前方 8 颗豆豆（汉字 · 选字挑战，珊瑚底）</div>
+  <div class="cat-strip tone-coral">
+    <div class="cat-badge">🐛 已吃 0 / 8 颗</div>
+    <div class="cat-ground"></div>
+    <div class="cat-pos" style="transform: translateX(126px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(190px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(254px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(318px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(382px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(446px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(510px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(574px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(62px)">
+      <div class="cat-head-tilt"><div class="cat-head">
+        <div class="cat-antenna left"></div><div class="cat-antenna right"></div>
+        <div class="cat-eye left"><div class="cat-pupil"></div></div><div class="cat-eye right"><div class="cat-pupil"></div></div>
+        <div class="cat-cheek left"></div><div class="cat-cheek right"></div><div class="cat-mouth"></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="demo-label">② 答对 3 题：吃掉 3 颗，脑袋前移 3 步，尾巴长出 3 节（+1 飘字）</div>
+  <div class="cat-strip tone-coral">
+    <div class="cat-badge">🐛 已吃 3 / 8 颗</div>
+    <div class="cat-ground"></div>
+    <div class="cat-pos" style="transform: translateX(126px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(190px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(254px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(318px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(382px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(446px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(510px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(574px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(104px); z-index: 27"><div class="cat-seg shade-0"></div></div>
+    <div class="cat-pos" style="transform: translateX(154px); z-index: 28"><div class="cat-seg shade-2"></div></div>
+    <div class="cat-pos" style="transform: translateX(204px); z-index: 29"><div class="cat-seg shade-1"></div></div>
+    <div class="cat-pos" style="transform: translateX(254px)">
+      <div class="cat-head-tilt"><div class="cat-head">
+        <div class="cat-antenna left"></div><div class="cat-antenna right"></div>
+        <div class="cat-eye left"><div class="cat-pupil"></div></div><div class="cat-eye right"><div class="cat-pupil"></div></div>
+        <div class="cat-cheek left"></div><div class="cat-cheek right"></div><div class="cat-mouth"></div>
+      </div></div>
+    </div>
+    <div class="cat-burst" style="transform: translateX(254px)"><text>+1</text></div>
+  </div>
+
+  <div class="demo-label">③ 数学一轮中答错：脑袋抖动（mood=oops），豆豆不动、已吃进度不清零（薄荷底）</div>
+  <div class="cat-strip tone-mint">
+    <div class="cat-badge">🐛 已吃 5 / 8 颗</div>
+    <div class="cat-ground"></div>
+    <div class="cat-pos" style="transform: translateX(126px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(190px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(254px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(318px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(382px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(446px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(510px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(574px)"><div class="cat-bean"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(132px); z-index: 25"><div class="cat-seg shade-2"></div></div>
+    <div class="cat-pos" style="transform: translateX(182px); z-index: 26"><div class="cat-seg shade-1"></div></div>
+    <div class="cat-pos" style="transform: translateX(232px); z-index: 27"><div class="cat-seg shade-0"></div></div>
+    <div class="cat-pos" style="transform: translateX(282px); z-index: 28"><div class="cat-seg shade-2"></div></div>
+    <div class="cat-pos" style="transform: translateX(332px); z-index: 29"><div class="cat-seg shade-1"></div></div>
+    <div class="cat-pos" style="transform: translateX(382px)">
+      <div class="cat-head-tilt oops"><div class="cat-head">
+        <div class="cat-antenna left"></div><div class="cat-antenna right"></div>
+        <div class="cat-eye left"><div class="cat-pupil"></div></div><div class="cat-eye right"><div class="cat-pupil"></div></div>
+        <div class="cat-cheek left"></div><div class="cat-cheek right"></div><div class="cat-mouth"></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="demo-label">④ 吃满 8 颗：身体最长，亮出「吃饱啦！🎉」，随后换一条新毛毛虫</div>
+  <div class="cat-strip tone-mint is-full">
+    <div class="cat-badge">🐛 已吃 8 / 8 颗</div>
+    <div class="cat-ground"></div>
+    <div class="cat-pos" style="transform: translateX(126px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(190px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(254px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(318px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(382px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(446px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(510px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(574px)"><div class="cat-bean eaten"><div class="cat-bean-leaf"></div><div class="cat-bean-shine"></div></div></div>
+    <div class="cat-pos" style="transform: translateX(174px); z-index: 22"><div class="cat-seg shade-0"></div></div>
+    <div class="cat-pos" style="transform: translateX(224px); z-index: 23"><div class="cat-seg shade-2"></div></div>
+    <div class="cat-pos" style="transform: translateX(274px); z-index: 24"><div class="cat-seg shade-1"></div></div>
+    <div class="cat-pos" style="transform: translateX(324px); z-index: 25"><div class="cat-seg shade-0"></div></div>
+    <div class="cat-pos" style="transform: translateX(374px); z-index: 26"><div class="cat-seg shade-2"></div></div>
+    <div class="cat-pos" style="transform: translateX(424px); z-index: 27"><div class="cat-seg shade-1"></div></div>
+    <div class="cat-pos" style="transform: translateX(474px); z-index: 28"><div class="cat-seg shade-0"></div></div>
+    <div class="cat-pos" style="transform: translateX(524px); z-index: 29"><div class="cat-seg shade-2"></div></div>
+    <div class="cat-pos" style="transform: translateX(574px)">
+      <div class="cat-head-tilt"><div class="cat-head">
+        <div class="cat-antenna left"></div><div class="cat-antenna right"></div>
+        <div class="cat-eye left"><div class="cat-pupil"></div></div><div class="cat-eye right"><div class="cat-pupil"></div></div>
+        <div class="cat-cheek left"></div><div class="cat-cheek right"></div><div class="cat-mouth"></div>
+      </div></div>
+    </div>
+    <div class="cat-full-tip">吃饱啦！🎉</div>
+  </div>
+
+  <div class="demo-note">静态预览：展示各进度下的最终姿态；真机上豆豆、脑袋、新体节带过渡与弹跳动画（见 caterpillar.wxss）。</div>
+</div>
+</body>
+</html>

@@ -32,3 +32,6 @@ docs/superpowers/plans/2026-12-23-*.md
 # workbench local state
 .workbuddy/
 .wbapp_*.genie
+
+# raw AI line-art originals (processed into miniprogram/assets/hanzi-ai)
+hanzi-ai-raw/

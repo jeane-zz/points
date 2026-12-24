@@ -1,0 +1,230 @@
+/* 数学小游戏：复用全局主题变量，mint 色系对应数感分组 */
+.mq-wrap {
+  padding: var(--sp-3);
+}
+
+.mq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.mq-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-1);
+  font-family: var(--font-display);
+}
+
+.mq-unit {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4rpx;
+}
+
+.mq-level-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  background: var(--card);
+  border-radius: var(--r-pill);
+  padding: 6rpx 10rpx;
+  box-shadow: var(--sh-row);
+}
+
+.mq-lv-btn {
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 44rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--mint-soft);
+  color: var(--text-1);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mq-lv-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+  min-width: 72rpx;
+  text-align: center;
+}
+
+.mq-progress {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2);
+  padding: 0 var(--sp-2) var(--sp-2);
+}
+
+.mq-card {
+  background: var(--card);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+  box-shadow: var(--sh-card);
+}
+
+.mq-prompt {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-1);
+  text-align: center;
+  padding: var(--sp-5) 0 var(--sp-4);
+  font-family: var(--font-display);
+}
+
+.mq-tip {
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--mint-soft);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.mq-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--sp-3);
+}
+
+.mq-option {
+  background: #fff;
+  border: 2rpx solid var(--mint);
+  border-radius: var(--r-md);
+  padding: var(--sp-4) 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.mq-option.right {
+  background: var(--mint-soft);
+  border-color: var(--mint-deep);
+}
+
+.mq-input-display {
+  height: 96rpx;
+  line-height: 96rpx;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--text-1);
+  background: var(--mint-soft);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sp-3);
+}
+
+.mq-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10rpx;
+}
+
+.mq-key {
+  background: #fff;
+  border-radius: var(--r-md);
+  padding: 18rpx 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+  box-shadow: var(--sh-row);
+}
+
+.mq-key.utility {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.mq-key.submit {
+  background: var(--mint-deep);
+  color: #fff;
+  font-size: 16px;
+}
+
+.mq-feedback {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mq-feedback.correct {
+  background: var(--mint-soft);
+  color: #2e8b62;
+}
+
+.mq-feedback.wrong {
+  background: #fff1ec;
+  color: #d2694a;
+}
+
+.mq-hint-line {
+  margin-top: var(--sp-3);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.mq-empty, .mq-done {
+  text-align: center;
+  padding: var(--sp-8) var(--sp-4);
+}
+
+.mq-empty-icon {
+  font-size: 44px;
+  margin-bottom: var(--sp-2);
+}
+
+.mq-empty-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-1);
+}
+
+.mq-empty-desc, .mq-done-score {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: var(--sp-2);
+}
+
+.mq-done-cat {
+  margin-top: var(--sp-2);
+  font-size: 13px;
+  font-weight: 700;
+  color: #3E9B6E;
+}
+
+.mq-upgrade {
+  margin-top: var(--sp-3);
+  font-size: 14px;
+  font-weight: 700;
+  color: #2e8b62;
+}
+
+.mq-primary {
+  margin: var(--sp-5) auto 0;
+  width: 60%;
+  padding: var(--sp-3) 0;
+  border-radius: var(--r-pill);
+  background: var(--mint-deep);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mq-footnote {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: var(--sp-4);
+}

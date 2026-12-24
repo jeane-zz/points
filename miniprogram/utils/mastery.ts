@@ -103,10 +103,10 @@ export function nextMasteryState(
   }
 }
 
-/** 进度自动升级双条件：作答量 ≥15 且正确率 ≥80% */
-export function deriveLevel(currentLevel: number, totalAnswers: number, correctAnswers: number): number {
+/** 进度自动升级双条件：当前级别内作答量 ≥15 且正确率 ≥80%，每次最多 +1 级（与云函数口径一致） */
+export function deriveLevel(currentLevel: number, levelAnswers: number, levelCorrect: number): number {
   let level = Math.max(1, currentLevel || 1)
-  if (totalAnswers >= 15 && correctAnswers / totalAnswers >= 0.8) level += 1
+  if (levelAnswers >= 15 && levelCorrect / levelAnswers >= 0.8) level += 1
   return level
 }
 

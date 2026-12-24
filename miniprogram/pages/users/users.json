@@ -1,6 +1,5 @@
 {
   "usingComponents": {
-    "navigation-bar": "/components/navigation-bar/navigation-bar",
-    "family-switcher": "/components/family-switcher/family-switcher"
+    "navigation-bar": "/components/navigation-bar/navigation-bar"
   }
 }

@@ -82,7 +82,7 @@
 
       <!-- 今日时间轴 -->
       <view class="timeline-section" wx:if="{{records.length > 0}}">
-        <view class="section-title">今日打卡时间轴</view>
+        <view class="section-title">今日打卡明细</view>
         <view class="timeline">
           <view wx:for="{{records}}" wx:key="_id" class="timeline-item">
             <view class="timeline-dot" style="background: {{item.categoryColor}}"></view>
@@ -186,7 +186,7 @@
       </view>
 
       <view wx:if="{{detailRecords.length > 0}}" class="detail-timeline">
-        <view class="detail-timeline-title">打卡记录</view>
+        <view class="detail-timeline-title">打卡明细</view>
         <view wx:for="{{detailRecords}}" wx:key="_id" class="detail-timeline-item">
           <view class="detail-timeline-dot" style="background: {{item.categoryColor}}"></view>
           <text>{{time.format(item.timestamp)}}</text>

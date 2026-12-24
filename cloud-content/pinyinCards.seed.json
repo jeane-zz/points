@@ -1,0 +1,1185 @@
+[
+  {
+    "id": "L1:b",
+    "level": 1,
+    "main": "b",
+    "tip": "双唇闭合，突然打开，气流冲出，不送气",
+    "example": "八",
+    "speakText": "八",
+    "words": [
+      "八个",
+      "八月",
+      "第八"
+    ]
+  },
+  {
+    "id": "L1:p",
+    "level": 1,
+    "main": "p",
+    "tip": "双唇闭合，突然打开，气流冲出，要送气",
+    "example": "坡",
+    "speakText": "坡",
+    "words": [
+      "山坡",
+      "上坡",
+      "坡地"
+    ]
+  },
+  {
+    "id": "L1:m",
+    "level": 1,
+    "main": "m",
+    "tip": "双唇闭合，气流从鼻腔出来",
+    "example": "妈",
+    "speakText": "妈",
+    "words": [
+      "妈妈",
+      "妈咪",
+      "干妈"
+    ]
+  },
+  {
+    "id": "L1:f",
+    "level": 1,
+    "main": "f",
+    "tip": "上齿轻抵下唇，气流从唇齿间摩擦出来",
+    "example": "飞",
+    "speakText": "飞",
+    "words": [
+      "飞机",
+      "飞鸟",
+      "起飞"
+    ]
+  },
+  {
+    "id": "L1:d",
+    "level": 1,
+    "main": "d",
+    "tip": "舌尖抵住上齿龈，突然弹开，不送气",
+    "example": "大",
+    "speakText": "大",
+    "words": [
+      "大人",
+      "大门",
+      "大小"
+    ]
+  },
+  {
+    "id": "L1:t",
+    "level": 1,
+    "main": "t",
+    "tip": "舌尖抵住上齿龈，突然弹开，要送气",
+    "example": "兔",
+    "speakText": "兔",
+    "words": [
+      "兔子",
+      "小兔",
+      "白兔"
+    ]
+  },
+  {
+    "id": "L1:n",
+    "level": 1,
+    "main": "n",
+    "tip": "舌尖抵住上齿龈，气流从鼻腔出来",
+    "example": "牛",
+    "speakText": "牛",
+    "words": [
+      "小牛",
+      "牛奶",
+      "水牛"
+    ]
+  },
+  {
+    "id": "L1:l",
+    "level": 1,
+    "main": "l",
+    "tip": "舌尖抵住上齿龈，气流从舌头两侧出来",
+    "example": "拉",
+    "speakText": "拉",
+    "words": [
+      "拉手",
+      "拉车",
+      "拉面"
+    ]
+  },
+  {
+    "id": "L1:g",
+    "level": 1,
+    "main": "g",
+    "tip": "舌根抵住软腭，突然打开，不送气",
+    "example": "哥",
+    "speakText": "哥",
+    "words": [
+      "哥哥",
+      "大哥",
+      "哥俩"
+    ]
+  },
+  {
+    "id": "L1:k",
+    "level": 1,
+    "main": "k",
+    "tip": "舌根抵住软腭，突然打开，要送气",
+    "example": "看",
+    "speakText": "看",
+    "words": [
+      "看书",
+      "看见",
+      "好看"
+    ]
+  },
+  {
+    "id": "L1:h",
+    "level": 1,
+    "main": "h",
+    "tip": "舌根靠近软腭，气流摩擦出来",
+    "example": "喝",
+    "speakText": "喝",
+    "words": [
+      "喝水",
+      "喝奶",
+      "喝茶"
+    ]
+  },
+  {
+    "id": "L1:j",
+    "level": 1,
+    "main": "j",
+    "tip": "舌面贴近硬腭，突然放开，不送气",
+    "example": "鸡",
+    "speakText": "鸡",
+    "words": [
+      "小鸡",
+      "鸡蛋",
+      "公鸡"
+    ]
+  },
+  {
+    "id": "L1:q",
+    "level": 1,
+    "main": "q",
+    "tip": "舌面贴近硬腭，突然放开，要送气",
+    "example": "七",
+    "speakText": "七",
+    "words": [
+      "七个",
+      "七月",
+      "第七"
+    ]
+  },
+  {
+    "id": "L1:x",
+    "level": 1,
+    "main": "x",
+    "tip": "舌面靠近硬腭，气流摩擦出来",
+    "example": "西",
+    "speakText": "西",
+    "words": [
+      "西瓜",
+      "西边",
+      "东西"
+    ]
+  },
+  {
+    "id": "L1:zh",
+    "level": 1,
+    "main": "zh",
+    "tip": "舌尖翘起抵住硬腭前部，突然放开，不送气",
+    "example": "中",
+    "speakText": "中",
+    "words": [
+      "中间",
+      "中国",
+      "中午"
+    ]
+  },
+  {
+    "id": "L1:ch",
+    "level": 1,
+    "main": "ch",
+    "tip": "舌尖翘起抵住硬腭前部，突然放开，要送气",
+    "example": "吃",
+    "speakText": "吃",
+    "words": [
+      "吃饭",
+      "好吃",
+      "吃奶"
+    ]
+  },
+  {
+    "id": "L1:sh",
+    "level": 1,
+    "main": "sh",
+    "tip": "舌尖翘起靠近硬腭前部，气流摩擦出来",
+    "example": "十",
+    "speakText": "十",
+    "words": [
+      "十个",
+      "十月",
+      "第十"
+    ]
+  },
+  {
+    "id": "L1:r",
+    "level": 1,
+    "main": "r",
+    "tip": "舌尖翘起靠近硬腭前部，声带振动",
+    "example": "日",
+    "speakText": "日",
+    "words": [
+      "日出",
+      "生日",
+      "日子"
+    ]
+  },
+  {
+    "id": "L1:z",
+    "level": 1,
+    "main": "z",
+    "tip": "舌尖抵住上齿背，突然放开，不送气",
+    "example": "字",
+    "speakText": "字",
+    "words": [
+      "汉字",
+      "写字",
+      "字卡"
+    ]
+  },
+  {
+    "id": "L1:c",
+    "level": 1,
+    "main": "c",
+    "tip": "舌尖抵住上齿背，突然放开，要送气",
+    "example": "草",
+    "speakText": "草",
+    "words": [
+      "小草",
+      "草地",
+      "花草"
+    ]
+  },
+  {
+    "id": "L1:s",
+    "level": 1,
+    "main": "s",
+    "tip": "舌尖靠近上齿背，气流摩擦出来",
+    "example": "三",
+    "speakText": "三",
+    "words": [
+      "三个",
+      "三月",
+      "第三"
+    ]
+  },
+  {
+    "id": "L1:y",
+    "level": 1,
+    "main": "y",
+    "tip": "舌面抬高，气流从窄缝出来，读音像「衣」",
+    "example": "衣",
+    "speakText": "衣",
+    "words": [
+      "衣服",
+      "毛衣",
+      "内衣"
+    ]
+  },
+  {
+    "id": "L1:w",
+    "level": 1,
+    "main": "w",
+    "tip": "双唇收圆向前突，读音像「乌」",
+    "example": "屋",
+    "speakText": "屋",
+    "words": [
+      "屋子",
+      "房屋",
+      "屋顶"
+    ]
+  },
+  {
+    "id": "L2:a",
+    "level": 2,
+    "main": "a",
+    "tip": "嘴巴张大，舌头放平，读「啊」",
+    "example": "阿",
+    "speakText": "阿",
+    "words": [
+      "阿姨",
+      "阿哥",
+      "阿婆"
+    ]
+  },
+  {
+    "id": "L2:o",
+    "level": 2,
+    "main": "o",
+    "tip": "嘴巴圆圆，舌头后缩，读「喔」",
+    "example": "波",
+    "speakText": "波",
+    "words": [
+      "波浪",
+      "水波",
+      "波纹"
+    ]
+  },
+  {
+    "id": "L2:e",
+    "level": 2,
+    "main": "e",
+    "tip": "嘴巴扁扁，嘴角向两边拉开，读「鹅」",
+    "example": "鹅",
+    "speakText": "鹅",
+    "words": [
+      "白鹅",
+      "天鹅",
+      "鹅毛"
+    ]
+  },
+  {
+    "id": "L2:i",
+    "level": 2,
+    "main": "i",
+    "tip": "牙齿对齐，嘴角向两边，读「衣」",
+    "example": "一",
+    "speakText": "一",
+    "words": [
+      "一个",
+      "一天",
+      "第一"
+    ]
+  },
+  {
+    "id": "L2:u",
+    "level": 2,
+    "main": "u",
+    "tip": "嘴唇收圆突出，读「乌」",
+    "example": "乌",
+    "speakText": "乌",
+    "words": [
+      "乌鸦",
+      "乌云",
+      "乌黑"
+    ]
+  },
+  {
+    "id": "L2:ü",
+    "level": 2,
+    "main": "ü",
+    "tip": "嘴唇像吹口哨，舌头前伸，读「鱼」",
+    "example": "鱼",
+    "speakText": "鱼",
+    "words": [
+      "小鱼",
+      "鱼儿",
+      "金鱼"
+    ]
+  },
+  {
+    "id": "L2:ai",
+    "level": 2,
+    "main": "ai",
+    "tip": "先发 a 再滑向 i，读「爱」",
+    "example": "爱",
+    "speakText": "爱",
+    "words": [
+      "爱心",
+      "喜爱",
+      "爱护"
+    ]
+  },
+  {
+    "id": "L2:ei",
+    "level": 2,
+    "main": "ei",
+    "tip": "先发 e 再滑向 i，读「诶」",
+    "example": "北",
+    "speakText": "北",
+    "words": [
+      "北方",
+      "北京",
+      "北边"
+    ]
+  },
+  {
+    "id": "L2:ui",
+    "level": 2,
+    "main": "ui",
+    "tip": "先发 u 再滑向 ei，读「威」",
+    "example": "水",
+    "speakText": "水",
+    "words": [
+      "喝水",
+      "水果",
+      "河水"
+    ]
+  },
+  {
+    "id": "L2:ao",
+    "level": 2,
+    "main": "ao",
+    "tip": "先发 a 再滑向 o，读「奥」",
+    "example": "高",
+    "speakText": "高",
+    "words": [
+      "高兴",
+      "高大",
+      "长高"
+    ]
+  },
+  {
+    "id": "L2:ou",
+    "level": 2,
+    "main": "ou",
+    "tip": "先发 o 再滑向 u，读「欧」",
+    "example": "手",
+    "speakText": "手",
+    "words": [
+      "小手",
+      "手心",
+      "洗手"
+    ]
+  },
+  {
+    "id": "L2:iu",
+    "level": 2,
+    "main": "iu",
+    "tip": "先发 i 再滑向 ou，读「优」",
+    "example": "牛",
+    "speakText": "牛",
+    "words": [
+      "小牛",
+      "牛奶",
+      "水牛"
+    ]
+  },
+  {
+    "id": "L2:ie",
+    "level": 2,
+    "main": "ie",
+    "tip": "先发 i 再滑向 e，读「耶」",
+    "example": "叶",
+    "speakText": "叶",
+    "words": [
+      "树叶",
+      "叶子",
+      "落叶"
+    ]
+  },
+  {
+    "id": "L2:üe",
+    "level": 2,
+    "main": "üe",
+    "tip": "先发 ü 再滑向 e，读「约」",
+    "example": "月",
+    "speakText": "月",
+    "words": [
+      "月亮",
+      "月光",
+      "月儿"
+    ]
+  },
+  {
+    "id": "L2:er",
+    "level": 2,
+    "main": "er",
+    "tip": "发 e 的同时舌尖卷起，读「儿」",
+    "example": "儿",
+    "speakText": "儿",
+    "words": [
+      "儿子",
+      "女儿",
+      "小儿"
+    ]
+  },
+  {
+    "id": "L2:an",
+    "level": 2,
+    "main": "an",
+    "tip": "先发 a，舌尖抵上齿龈收鼻音",
+    "example": "安",
+    "speakText": "安",
+    "words": [
+      "安全",
+      "平安",
+      "安心"
+    ]
+  },
+  {
+    "id": "L2:en",
+    "level": 2,
+    "main": "en",
+    "tip": "先发 e，舌尖抵上齿龈收鼻音",
+    "example": "门",
+    "speakText": "门",
+    "words": [
+      "大门",
+      "开门",
+      "门口"
+    ]
+  },
+  {
+    "id": "L2:in",
+    "level": 2,
+    "main": "in",
+    "tip": "先发 i，舌尖抵上齿龈收鼻音",
+    "example": "音",
+    "speakText": "音",
+    "words": [
+      "声音",
+      "音乐",
+      "拼音"
+    ]
+  },
+  {
+    "id": "L2:un",
+    "level": 2,
+    "main": "un",
+    "tip": "先发 u，舌尖抵上齿龈收鼻音",
+    "example": "春",
+    "speakText": "春",
+    "words": [
+      "春天",
+      "春风",
+      "春雨"
+    ]
+  },
+  {
+    "id": "L2:ün",
+    "level": 2,
+    "main": "ün",
+    "tip": "先发 ü，舌尖抵上齿龈收鼻音",
+    "example": "云",
+    "speakText": "云",
+    "words": [
+      "白云",
+      "云朵",
+      "乌云"
+    ]
+  },
+  {
+    "id": "L2:ang",
+    "level": 2,
+    "main": "ang",
+    "tip": "先发 a，舌根抬起收后鼻音",
+    "example": "羊",
+    "speakText": "羊",
+    "words": [
+      "小羊",
+      "山羊",
+      "羊毛"
+    ]
+  },
+  {
+    "id": "L2:eng",
+    "level": 2,
+    "main": "eng",
+    "tip": "先发 e，舌根抬起收后鼻音",
+    "example": "灯",
+    "speakText": "灯",
+    "words": [
+      "台灯",
+      "电灯",
+      "灯光"
+    ]
+  },
+  {
+    "id": "L2:ing",
+    "level": 2,
+    "main": "ing",
+    "tip": "先发 i，舌根抬起收后鼻音",
+    "example": "星",
+    "speakText": "星",
+    "words": [
+      "星星",
+      "星光",
+      "星空"
+    ]
+  },
+  {
+    "id": "L2:ong",
+    "level": 2,
+    "main": "ong",
+    "tip": "先发 o，舌根抬起收后鼻音",
+    "example": "冬",
+    "speakText": "冬",
+    "words": [
+      "冬天",
+      "冬雪",
+      "过冬"
+    ]
+  },
+  {
+    "id": "L2:ā",
+    "level": 2,
+    "main": "ā",
+    "tip": "第一声：高平调，声音又高又平",
+    "example": "妈",
+    "speakText": "妈",
+    "words": [
+      "妈妈",
+      "妈咪",
+      "干妈"
+    ]
+  },
+  {
+    "id": "L2:á",
+    "level": 2,
+    "main": "á",
+    "tip": "第二声：升调，声音由低往高扬",
+    "example": "麻",
+    "speakText": "麻",
+    "words": [
+      "芝麻",
+      "麻花",
+      "白麻"
+    ]
+  },
+  {
+    "id": "L2:ǎ",
+    "level": 2,
+    "main": "ǎ",
+    "tip": "第三声：拐弯调，先降再升",
+    "example": "马",
+    "speakText": "马",
+    "words": [
+      "小马",
+      "马路",
+      "木马"
+    ]
+  },
+  {
+    "id": "L2:à",
+    "level": 2,
+    "main": "à",
+    "tip": "第四声：降调，声音从高往低落",
+    "example": "大",
+    "speakText": "大",
+    "words": [
+      "大人",
+      "大门",
+      "大小"
+    ]
+  },
+  {
+    "id": "L3:zhi",
+    "level": 3,
+    "main": "zhi",
+    "tip": "整体认读，读音像「知」，不用拼",
+    "example": "知",
+    "speakText": "知",
+    "words": [
+      "知道",
+      "知识",
+      "知心"
+    ]
+  },
+  {
+    "id": "L3:chi",
+    "level": 3,
+    "main": "chi",
+    "tip": "整体认读，读音像「吃」，不用拼",
+    "example": "吃",
+    "speakText": "吃",
+    "words": [
+      "吃饭",
+      "好吃",
+      "吃力"
+    ]
+  },
+  {
+    "id": "L3:shi",
+    "level": 3,
+    "main": "shi",
+    "tip": "整体认读，读音像「狮」，不用拼",
+    "example": "狮",
+    "speakText": "狮",
+    "words": [
+      "狮子",
+      "石狮",
+      "雄狮"
+    ]
+  },
+  {
+    "id": "L3:ri",
+    "level": 3,
+    "main": "ri",
+    "tip": "整体认读，读音像「日」，不用拼",
+    "example": "日",
+    "speakText": "日",
+    "words": [
+      "日出",
+      "生日",
+      "日子"
+    ]
+  },
+  {
+    "id": "L3:zi",
+    "level": 3,
+    "main": "zi",
+    "tip": "整体认读，读音像「字」，不用拼",
+    "example": "字",
+    "speakText": "字",
+    "words": [
+      "汉字",
+      "写字",
+      "字卡"
+    ]
+  },
+  {
+    "id": "L3:ci",
+    "level": 3,
+    "main": "ci",
+    "tip": "整体认读，读音像「词」，不用拼",
+    "example": "词",
+    "speakText": "词",
+    "words": [
+      "词语",
+      "生词",
+      "字词"
+    ]
+  },
+  {
+    "id": "L3:si",
+    "level": 3,
+    "main": "si",
+    "tip": "整体认读，读音像「四」，不用拼",
+    "example": "四",
+    "speakText": "四",
+    "words": [
+      "四个",
+      "四月",
+      "第四"
+    ]
+  },
+  {
+    "id": "L3:yi",
+    "level": 3,
+    "main": "yi",
+    "tip": "整体认读，读音像「一」，不用拼",
+    "example": "一",
+    "speakText": "一",
+    "words": [
+      "一个",
+      "一天",
+      "第一"
+    ]
+  },
+  {
+    "id": "L3:wu",
+    "level": 3,
+    "main": "wu",
+    "tip": "整体认读，读音像「五」，不用拼",
+    "example": "五",
+    "speakText": "五",
+    "words": [
+      "五个",
+      "五月",
+      "第五"
+    ]
+  },
+  {
+    "id": "L3:yu",
+    "level": 3,
+    "main": "yu",
+    "tip": "整体认读，ü 遇到 y 去掉两点，读「鱼」",
+    "example": "鱼",
+    "speakText": "鱼",
+    "words": [
+      "小鱼",
+      "金鱼",
+      "鱼儿"
+    ]
+  },
+  {
+    "id": "L3:ye",
+    "level": 3,
+    "main": "ye",
+    "tip": "整体认读，读音像「叶」，不用拼",
+    "example": "叶",
+    "speakText": "叶",
+    "words": [
+      "树叶",
+      "叶子",
+      "落叶"
+    ]
+  },
+  {
+    "id": "L3:yue",
+    "level": 3,
+    "main": "yue",
+    "tip": "整体认读，üe 遇到 y 去掉两点，读「月」",
+    "example": "月",
+    "speakText": "月",
+    "words": [
+      "月亮",
+      "月光",
+      "月儿"
+    ]
+  },
+  {
+    "id": "L3:yuan",
+    "level": 3,
+    "main": "yuan",
+    "tip": "整体认读，读音像「圆」，不用拼",
+    "example": "圆",
+    "speakText": "圆",
+    "words": [
+      "圆形",
+      "圆圈",
+      "团圆"
+    ]
+  },
+  {
+    "id": "L3:yin",
+    "level": 3,
+    "main": "yin",
+    "tip": "整体认读，读音像「音」，不用拼",
+    "example": "音",
+    "speakText": "音",
+    "words": [
+      "声音",
+      "音乐",
+      "拼音"
+    ]
+  },
+  {
+    "id": "L3:yun",
+    "level": 3,
+    "main": "yun",
+    "tip": "整体认读，ün 遇到 y 去掉两点，读「云」",
+    "example": "云",
+    "speakText": "云",
+    "words": [
+      "白云",
+      "云朵",
+      "乌云"
+    ]
+  },
+  {
+    "id": "L3:ying",
+    "level": 3,
+    "main": "ying",
+    "tip": "整体认读，读音像「鹰」，不用拼",
+    "example": "鹰",
+    "speakText": "鹰",
+    "words": [
+      "老鹰",
+      "小鹰",
+      "雄鹰"
+    ]
+  },
+  {
+    "id": "L4:ba",
+    "level": 4,
+    "main": "ba",
+    "tip": "两拼：b + a，快速连读成 ba",
+    "example": "八",
+    "speakText": "八",
+    "words": [
+      "八个",
+      "八月",
+      "第八"
+    ]
+  },
+  {
+    "id": "L4:po",
+    "level": 4,
+    "main": "po",
+    "tip": "两拼：p + o，快速连读成 po",
+    "example": "坡",
+    "speakText": "坡",
+    "words": [
+      "山坡",
+      "上坡",
+      "坡地"
+    ]
+  },
+  {
+    "id": "L4:ma",
+    "level": 4,
+    "main": "ma",
+    "tip": "两拼：m + a，快速连读成 ma",
+    "example": "妈",
+    "speakText": "妈",
+    "words": [
+      "妈妈",
+      "妈咪",
+      "干妈"
+    ]
+  },
+  {
+    "id": "L4:fa",
+    "level": 4,
+    "main": "fa",
+    "tip": "两拼：f + a，快速连读成 fa",
+    "example": "发",
+    "speakText": "发",
+    "words": [
+      "发芽",
+      "发现",
+      "理发"
+    ]
+  },
+  {
+    "id": "L4:da",
+    "level": 4,
+    "main": "da",
+    "tip": "两拼：d + a，快速连读成 da",
+    "example": "大",
+    "speakText": "大",
+    "words": [
+      "大人",
+      "大门",
+      "大小"
+    ]
+  },
+  {
+    "id": "L4:ti",
+    "level": 4,
+    "main": "ti",
+    "tip": "两拼：t + i，快速连读成 ti",
+    "example": "踢",
+    "speakText": "踢",
+    "words": [
+      "踢球",
+      "踢腿",
+      "踢踏"
+    ]
+  },
+  {
+    "id": "L4:ni",
+    "level": 4,
+    "main": "ni",
+    "tip": "两拼：n + i，快速连读成 ni",
+    "example": "你",
+    "speakText": "你",
+    "words": [
+      "你好",
+      "你们",
+      "你的"
+    ]
+  },
+  {
+    "id": "L4:lu",
+    "level": 4,
+    "main": "lu",
+    "tip": "两拼：l + u，快速连读成 lu",
+    "example": "路",
+    "speakText": "路",
+    "words": [
+      "马路",
+      "小路",
+      "走路"
+    ]
+  },
+  {
+    "id": "L4:gu",
+    "level": 4,
+    "main": "gu",
+    "tip": "两拼：g + u，快速连读成 gu",
+    "example": "姑",
+    "speakText": "姑",
+    "words": [
+      "姑姑",
+      "姑娘",
+      "姑妈"
+    ]
+  },
+  {
+    "id": "L4:ku",
+    "level": 4,
+    "main": "ku",
+    "tip": "两拼：k + u，快速连读成 ku",
+    "example": "哭",
+    "speakText": "哭",
+    "words": [
+      "哭泣",
+      "哭闹",
+      "爱哭"
+    ]
+  },
+  {
+    "id": "L4:hu",
+    "level": 4,
+    "main": "hu",
+    "tip": "两拼：h + u，快速连读成 hu",
+    "example": "虎",
+    "speakText": "虎",
+    "words": [
+      "老虎",
+      "小虎",
+      "虎口"
+    ]
+  },
+  {
+    "id": "L4:ju",
+    "level": 4,
+    "main": "ju",
+    "tip": "两拼：j + ü，ü 遇到 j 去掉两点，读 ju",
+    "example": "橘",
+    "speakText": "橘",
+    "words": [
+      "橘子",
+      "橘色",
+      "橘红"
+    ]
+  },
+  {
+    "id": "L4:qu",
+    "level": 4,
+    "main": "qu",
+    "tip": "两拼：q + ü，ü 遇到 q 去掉两点，读 qu",
+    "example": "去",
+    "speakText": "去",
+    "words": [
+      "去年",
+      "出去",
+      "回去"
+    ]
+  },
+  {
+    "id": "L4:xu",
+    "level": 4,
+    "main": "xu",
+    "tip": "两拼：x + ü，ü 遇到 x 去掉两点，读 xu",
+    "example": "许",
+    "speakText": "许",
+    "words": [
+      "许多",
+      "许愿",
+      "允许"
+    ]
+  },
+  {
+    "id": "L4:che",
+    "level": 4,
+    "main": "che",
+    "tip": "两拼：ch + e，快速连读成 che",
+    "example": "车",
+    "speakText": "车",
+    "words": [
+      "汽车",
+      "火车",
+      "车子"
+    ]
+  },
+  {
+    "id": "L4:shu",
+    "level": 4,
+    "main": "shu",
+    "tip": "两拼：sh + u，快速连读成 shu",
+    "example": "书",
+    "speakText": "书",
+    "words": [
+      "看书",
+      "书包",
+      "书桌"
+    ]
+  },
+  {
+    "id": "L4:jia",
+    "level": 4,
+    "main": "jia",
+    "tip": "三拼：j + i + a，声母 + 介母 + 韵母",
+    "example": "家",
+    "speakText": "家",
+    "words": [
+      "家人",
+      "回家",
+      "家园"
+    ]
+  },
+  {
+    "id": "L4:gua",
+    "level": 4,
+    "main": "gua",
+    "tip": "三拼：g + u + a，声母 + 介母 + 韵母",
+    "example": "瓜",
+    "speakText": "瓜",
+    "words": [
+      "西瓜",
+      "冬瓜",
+      "瓜果"
+    ]
+  },
+  {
+    "id": "L4:xiao",
+    "level": 4,
+    "main": "xiao",
+    "tip": "三拼：x + i + ao，声母 + 介母 + 韵母",
+    "example": "小",
+    "speakText": "小",
+    "words": [
+      "小狗",
+      "小手",
+      "小心"
+    ]
+  },
+  {
+    "id": "L4:zhua",
+    "level": 4,
+    "main": "zhua",
+    "tip": "三拼：zh + u + a，声母 + 介母 + 韵母",
+    "example": "抓",
+    "speakText": "抓",
+    "words": [
+      "抓球",
+      "抓紧",
+      "抓手"
+    ]
+  },
+  {
+    "id": "L4:chuan",
+    "level": 4,
+    "main": "chuan",
+    "tip": "三拼：ch + u + an，声母 + 介母 + 韵母",
+    "example": "船",
+    "speakText": "船",
+    "words": [
+      "小船",
+      "轮船",
+      "船只"
+    ]
+  },
+  {
+    "id": "L4:xiong",
+    "level": 4,
+    "main": "xiong",
+    "tip": "三拼：x + i + ong，声母 + 介母 + 韵母",
+    "example": "熊",
+    "speakText": "熊",
+    "words": [
+      "熊猫",
+      "小熊",
+      "狗熊"
+    ]
+  },
+  {
+    "id": "L4:liang",
+    "level": 4,
+    "main": "liang",
+    "tip": "三拼：l + i + ang，声母 + 介母 + 韵母",
+    "example": "两",
+    "speakText": "两",
+    "words": [
+      "两个",
+      "两天",
+      "两只"
+    ]
+  },
+  {
+    "id": "L4:guang",
+    "level": 4,
+    "main": "guang",
+    "tip": "三拼：g + u + ang，声母 + 介母 + 韵母",
+    "example": "光",
+    "speakText": "光",
+    "words": [
+      "阳光",
+      "灯光",
+      "光亮"
+    ]
+  }
+]

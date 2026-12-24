@@ -29,6 +29,27 @@ function clampThresholds(softMin: number, hardMin: number): EyeThresholds {
   return { softMin: soft, hardMin: hard }
 }
 
+// 强提醒弹窗打开期间：学习组件暂停计时与作答，避免弹窗等待计入单题时长
+let reminderModalOpen = false
+type ReminderModalListener = (open: boolean) => void
+const modalListeners = new Set<ReminderModalListener>()
+
+export function onReminderModalChange(fn: ReminderModalListener): () => void {
+  modalListeners.add(fn)
+  return () => { modalListeners.delete(fn) }
+}
+
+export function setReminderModalOpen(open: boolean): void {
+  const next = Boolean(open)
+  if (reminderModalOpen === next) return
+  reminderModalOpen = next
+  modalListeners.forEach((fn) => fn(next))
+}
+
+export function isReminderModalOpen(): boolean {
+  return reminderModalOpen
+}
+
 /** 家庭可配阈值（默认 10 / 30 分钟）；未配置或非法时回退默认值 */
 export function getEyeThresholds(): EyeThresholds {
   try {

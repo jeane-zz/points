@@ -167,7 +167,7 @@ button.danger-button.sm { background: #fdecea; color: #e64340; }
 .edit-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .edit-actions button { margin: 0; }
 
-/* 邀请码下方按钮：并排一行，主按钮（分享）占比更大 */
+/* 口令下方按钮：并排一行，主按钮（复制口令）占比更大 */
 .btn-row { display: flex; flex-direction: row; gap: var(--sp-3); margin-top: var(--sp-4); }
 .btn-row button { flex: 1; margin: 0; white-space: nowrap; }
 .btn-row .primary-button { flex: 2; }

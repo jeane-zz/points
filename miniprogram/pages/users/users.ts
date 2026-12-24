@@ -23,19 +23,7 @@ import {
   updateMyNickname,
   removeMember,
   transferAdmin,
-  fetchPendingMembers,
-  approveJoin,
-  rejectJoin,
   isSpectator,
-  getActiveFamilyId,
-  getHomeState,
-  getSpectating,
-  setActiveFamily,
-  loadConfig,
-  loadFamily,
-  stopSpectating,
-  fetchSpectators,
-  removeSpectator,
   FamilyMember,
   KID_EMOJIS,
   Role,
@@ -43,42 +31,6 @@ import {
 import { isSoundEnabled, setSoundEnabled } from '../../utils/sfx'
 import { isCheckinEnabled, setCheckinEnabled } from '../../utils/data'
 import { reportError } from '../../utils/error'
-
-// 把云端时间（Date / 字符串 / { $date }）格式化为可读文本
-function fmtTime(v: any): string {
-  if (!v) return ''
-  let d: Date | null = null
-  if (v instanceof Date) d = v
-  else if (typeof v === 'string') d = new Date(v)
-  else if (typeof v === 'number') d = new Date(v)
-  else if (v && v.$date) d = new Date(v.$date)
-  if (!d || isNaN(d.getTime())) return ''
-  const p = (n: number) => (n < 10 ? `0${n}` : `${n}`)
-  return `${d.getMonth() + 1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}`
-}
-
-// 把选中的图片上传云存储，返回 cloud:// fileID。头像随家庭配置共享，
-// 必须存云端——本地临时路径换设备/重启会失效。上传失败退回临时路径。
-function uploadKidAvatar(tempFilePath: string): Promise<string> {
-  return new Promise((resolve) => {
-    if (!wx.cloud) {
-      resolve(tempFilePath)
-      return
-    }
-    const ext = (tempFilePath.match(/\.(\w+)$/) || [, 'jpg'])[1]
-    const cloudPath = `kids/${Date.now()}-${Math.floor(Math.random() * 1e6)}.${ext}`
-    wx.cloud.uploadFile({
-      cloudPath,
-      filePath: tempFilePath,
-      success: (res) => resolve((res && res.fileID) || tempFilePath),
-      fail: (err) => {
-        console.error('kid avatar upload fail', err)
-        wx.showToast({ title: '头像上传失败，暂用本地图', icon: 'none' })
-        resolve(tempFilePath)
-      },
-    })
-  })
-}
 
 Page({
   data: {
@@ -90,7 +42,6 @@ Page({
     editingId: '',
     editName: '',
     editEmoji: '',
-    editAvatar: '', // 自定义图片头像（cloud fileID），非空时优先于 emoji
     isAdmin: false,
     roleLabel: '',
     canSwitch: false, // 仅真实管理员显示「身份切换」入口；普通用户只展示身份
@@ -105,10 +56,6 @@ Page({
     showRecipe: false, // 是否展示「食谱」模块（含三餐打卡项时才展示）
     isSpectator: false, // D9 当前是否为围观只读视图
     fabOn: !wx.getStorageSync('guide_fab_closed'), // 使用帮助小球是否显示（可被用户关闭）
-    // 待审核加入申请（仅管理员可见）
-    pendingMembers: [] as Array<{ openid: string; nickname: string; timeText: string }>,
-    // E1/E2 正在围观的家庭（仅本家庭管理员可见，非围观视图）
-    spectators: [] as Array<{ openid: string; timeText: string }>,
     // 家庭成员（内联展示，不跳转子页）
     members: [] as Array<FamilyMember & { displayName: string }>,
     editing: false,
@@ -127,8 +74,6 @@ Page({
     const role = getRole()
     const override = getRoleOverride()
     const users = getUsers()
-    const home = getHomeState()
-    const spectating = getSpectating()
     this.setData({
       users,
       currentUserId,
@@ -148,48 +93,10 @@ Page({
       rewardsEnabled: isRewardsEnabled(),
       checkinEnabled: isCheckinEnabled(),
       showRecipe: hasMealTasks(currentUserId),
-      // 仅当存在多个可访问家庭（本家庭 + 围观家庭）时才显示切换入口
-      canSwitchFamily: (home ? 1 : 0) + spectating.length > 1,
+      // 围观已关闭，仅单家庭视图
+      canSwitchFamily: false,
     })
     this.refreshMembers()
-    // 管理员拉取待审核加入申请
-    if (role === 'admin') {
-      fetchPendingMembers()
-        .then((list) =>
-          this.setData({
-            pendingMembers: list.map((m: any) => ({
-              openid: m.openid,
-              nickname: m.nickname,
-              timeText: fmtTime(m.requestedAt),
-            })),
-          }),
-        )
-        .catch((e) => {
-          reportError(e)
-          this.setData({ pendingMembers: [] })
-        })
-    } else {
-      this.setData({ pendingMembers: [] })
-    }
-    // E1 管理员拉取本家庭围观者（仅本家庭 admin，且非围观视图；
-    // 围观视图下 role='spectator' 且云函数会按 spectated 家庭鉴权失败，故跳过）
-    if (getRealRole() === 'admin' && !isSpectator()) {
-      fetchSpectators()
-        .then((list) =>
-          this.setData({
-            spectators: list.map((s: any) => ({
-              openid: s.openid,
-              timeText: fmtTime(s.since),
-            })),
-          }),
-        )
-        .catch((e) => {
-          reportError(e)
-          this.setData({ spectators: [] })
-        })
-    } else {
-      this.setData({ spectators: [] })
-    }
   },
 
   // openid 兜底展示：未设置昵称时用「成员」+ openid 后 4 位
@@ -229,7 +136,7 @@ Page({
     this.loadUsers()
   },
 
-  // ---------- 编辑弹层：打开 / 名字 / emoji / 图片 / 关闭（实时保存）----------
+  // ---------- 编辑弹层：打开 / 名字 / emoji / 关闭（实时保存）----------
   onEditKid(event: any) {
     const userId = event.currentTarget.dataset.userid
     const user = getUser(userId)
@@ -238,7 +145,6 @@ Page({
       editingId: userId,
       editName: user.name || '',
       editEmoji: user.emoji || KID_EMOJIS[0],
-      editAvatar: user.avatar || '',
     })
   },
 
@@ -249,38 +155,11 @@ Page({
     this.loadUsers()
   },
 
-  // 选 emoji：清掉自定义图片，回退用 emoji
+  // 选 emoji：同时清空历史 avatar 字段，统一回退为 emoji
   onEditEmoji(event: any) {
     const emoji = event.currentTarget.dataset.emoji
-    this.setData({ editEmoji: emoji, editAvatar: '' })
+    this.setData({ editEmoji: emoji })
     updateUser(this.data.editingId, { emoji, avatar: '' })
-    this.loadUsers()
-  },
-
-  // 自定义图片头像：相册/相机选图 → 上传云存储 → 存入该小朋友 avatar
-  onEditPickImage() {
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      sizeType: ['compressed'],
-      success: (res) => {
-        const tempPath = res.tempFiles[0].tempFilePath
-        wx.showLoading({ title: '上传中', mask: true })
-        uploadKidAvatar(tempPath).then((avatar) => {
-          wx.hideLoading()
-          this.setData({ editAvatar: avatar })
-          updateUser(this.data.editingId, { avatar })
-          this.loadUsers()
-        })
-      },
-    })
-  },
-
-  // 移除自定义图片，恢复为 emoji 头像
-  onEditClearImage() {
-    this.setData({ editAvatar: '' })
-    updateUser(this.data.editingId, { avatar: '' })
     this.loadUsers()
   },
 
@@ -314,22 +193,17 @@ Page({
     const id = addUser('新朋友', KID_EMOJIS[0])
     setCurrentUserId(id)
     this.loadUsers()
-    this.setData({ editingId: id, editName: '新朋友', editEmoji: KID_EMOJIS[0], editAvatar: '' })
+    this.setData({ editingId: id, editName: '新朋友', editEmoji: KID_EMOJIS[0] })
   },
 
-  // ---------- 微信邀请（修改点 3/4）----------
-  onShareAppMessage() {
-    const code = this.data.inviteCode
-    return {
-      title: '来加入我们家的积分表，一起给小朋友记积分吧！',
-      path: `/pages/landing/landing?inviteCode=${code}`,
-    }
-  },
-
+  // ---------- 家庭口令复制 ----------
   copyInvite() {
     const code = this.data.inviteCode
     if (!code) return
-    wx.setClipboardData({ data: code })
+    wx.setClipboardData({
+      data: code,
+      success: () => wx.showToast({ title: '邀请码已复制', icon: 'success' }),
+    })
   },
 
   goRewards() {
@@ -338,30 +212,6 @@ Page({
 
   goRecipe() {
     wx.navigateTo({ url: '/pages/recipe/recipe' })
-  },
-
-  // 管理员通过加入申请：转为正式成员
-  async onApproveJoin(event: any) {
-    const openid = event.currentTarget.dataset.openid
-    try {
-      await approveJoin(openid)
-      wx.showToast({ title: '已通过', icon: 'success' })
-      this.loadUsers()
-    } catch (e) {
-      reportError(e)
-    }
-  },
-
-  // 管理员拒绝加入申请：移除待审核记录
-  async onRejectJoin(event: any) {
-    const openid = event.currentTarget.dataset.openid
-    try {
-      await rejectJoin(openid)
-      wx.showToast({ title: '已拒绝', icon: 'none' })
-      this.loadUsers()
-    } catch (e) {
-      reportError(e)
-    }
   },
 
   // ---------- 家庭成员管理（内联） ----------
@@ -495,77 +345,6 @@ Page({
   openSwitcher() {
     const c = this.selectComponent('#switcher')
     if (c) (c as any).open()
-  },
-
-  // D5/D9 退出围观（入口保留；stopSpectating 依赖阶段 A26 部署后生效）
-  onExitSpectate() {
-    const familyId = getActiveFamilyId()
-    wx.showModal({
-      title: '退出围观',
-      content: '确定退出当前围观的家庭吗？',
-      confirmText: '退出',
-      confirmColor: '#e64340',
-      success: async (res) => {
-        if (!res.confirm) return
-        wx.showLoading({ title: '退出中', mask: true })
-        try {
-          await stopSpectating(familyId)
-          await loadFamily()
-          const home = getHomeState()
-          const remaining = getSpectating()
-          if (home || remaining.length) {
-            const next = home ? home.familyId : remaining[0].familyId
-            setActiveFamily(next)
-            await loadConfig(next)
-            wx.hideLoading()
-            wx.reLaunch({ url: '/pages/index/index' })
-          } else {
-            wx.hideLoading()
-            wx.reLaunch({ url: '/pages/family/family' })
-          }
-        } catch (e) {
-          wx.hideLoading()
-          reportError(e)
-        }
-      },
-    })
-  },
-
-  // E3 管理员移除本家庭围观者（二次确认）
-  async onRemoveSpectator(event: any) {
-    const openid = event.currentTarget.dataset.openid as string
-    wx.showModal({
-      title: '移除围观者',
-      content: `确定移除「游客${openid.slice(-4)}」的围观权限吗？移除后其将无法查看本家庭数据。`,
-      confirmText: '移除',
-      confirmColor: '#e64340',
-      success: async (res) => {
-        if (!res.confirm) return
-        wx.showLoading({ title: '移除中', mask: true })
-        try {
-          await removeSpectator(openid)
-          const list = await fetchSpectators()
-          wx.hideLoading()
-          wx.showToast({ title: '已移除', icon: 'success' })
-          this.setData({
-            spectators: list.map((s: any) => ({ openid: s.openid, timeText: fmtTime(s.since) })),
-          })
-        } catch (err) {
-          wx.hideLoading()
-          reportError(err)
-        }
-      },
-    })
-  },
-
-  // E4 围观视图「申请加入」入口：复用 join 页完成昵称填写 + requestJoin + 等待审核
-  onApplyJoin() {
-    const code = getInviteCode()
-    if (!code) {
-      wx.showToast({ title: '缺少邀请码', icon: 'none' })
-      return
-    }
-    wx.navigateTo({ url: `/pages/join/join?mode=request&inviteCode=${code}` })
   },
 
   // 系统引导：打开使用帮助页

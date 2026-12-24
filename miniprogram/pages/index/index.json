@@ -3,7 +3,6 @@
     "navigation-bar": "/components/navigation-bar/navigation-bar",
     "wheel": "/components/wheel/wheel",
     "mini-game": "/components/mini-game/mini-game",
-    "game-hub": "/components/game-hub/game-hub",
-    "family-switcher": "/components/family-switcher/family-switcher"
+    "game-hub": "/components/game-hub/game-hub"
   }
 }

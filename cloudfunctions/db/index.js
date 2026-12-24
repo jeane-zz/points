@@ -519,15 +519,11 @@ async function getMember(openid) {
 }
 
 // 统一访问裁决：给定 openid 与目标 familyId，返回其与家庭的关系。
-// member → 读写；spectator → 只读；null → 无权。
+// 仅家庭成员可访问（围观功能已关闭）；非成员一律无权。
 async function resolveFamilyAccess(openid, familyId) {
   const member = await getMember(openid)
   if (member && member.familyId === familyId) {
     return { kind: 'member', role: member.role, member }
-  }
-  const spec = await db.collection('spectators').where({ openid, familyId }).limit(1).get()
-  if (spec && spec.data && spec.data.length) {
-    return { kind: 'spectator' }
   }
   return null
 }
@@ -702,8 +698,8 @@ async function createFamily(openid, nickname) {
   return ok({ familyId, inviteCode, role: 'admin' })
 }
 
-// 提交加入申请：仅写入 joinRequests（待审核），不立即成为正式成员。
-// 管理员审核通过后才由 approveJoin 写入 members。
+// 凭邀请码直接加入家庭：写入 members 立即成为普通成员。
+// 一人仅属一个家庭；重新输入其他家庭邀请码时覆盖本人成员记录。
 async function requestJoin(openid, inviteCode, nickname) {
   if (!isValidCode(inviteCode)) return fail('邀请码格式不正确')
   const res = await db.collection('families').where({ inviteCode }).get()
@@ -711,25 +707,16 @@ async function requestJoin(openid, inviteCode, nickname) {
   const familyId = res.data[0]._id
   const existing = await getMember(openid)
   if (existing && existing.familyId === familyId) return fail('已加入该家庭')
-  const pending = await db.collection('joinRequests').doc(openid).get().catch(() => null)
-  if (pending && pending.data) return fail('已有待审核申请')
   const name = (nickname || '').trim()
-  await db.collection('joinRequests').doc(openid).set({
-    data: { familyId, nickname: name, requestedAt: db.serverDate(), status: 'pending' },
+  await db.collection('members').doc(openid).set({
+    data: {
+      familyId, role: 'user', nickname: name, joinedAt: db.serverDate(),
+      totalScore: 0, monthlyScore: 0, monthlyKey: '', spentScore: 0,
+    },
   })
-  return ok({ pending: true, familyId })
-}
-
-// 申请方查询自己的待审核状态；无申请返回 null
-async function getMyJoinRequest(openid) {
-  const res = await db.collection('joinRequests').doc(openid).get().catch(() => null)
-  if (!res || !res.data) return null
-  return {
-    familyId: res.data.familyId,
-    nickname: res.data.nickname || '',
-    requestedAt: res.data.requestedAt || null,
-    status: res.data.status,
-  }
+  // 清理旧版遗留记录
+  await db.collection('joinRequests').doc(openid).remove().catch(() => null)
+  return ok({ familyId, role: 'user' })
 }
 
 // 退出当前家庭：删除本人成员记录即可（家庭配置/其他成员不受影响，可邀重新加入）
@@ -751,21 +738,9 @@ async function resolveInviteCode(inviteCode) {
   return ok({ familyId: fam._id, familyName: fam.name || '家庭' })
 }
 
-// 建立围观关系（幂等）。已是该家庭成员则拒绝；已围观则直接返回。
+// 围观功能已关闭：不再建立任何跨家庭只读关系，统一拒绝。
 async function spectateFamily(openid, inviteCode) {
-  await ensureSpectatorsCollection()
-  if (!isValidCode(inviteCode)) return fail('邀请码格式不正确')
-  const res = await db.collection('families').where({ inviteCode }).get()
-  if (!res.data.length) return fail('邀请码无效')
-  const familyId = res.data[0]._id
-  const member = await getMember(openid)
-  if (member && member.familyId === familyId) return fail('你已是该家庭成员')
-  const existing = await db.collection('spectators').where({ openid, familyId }).limit(1).get()
-  if (existing && existing.data && existing.data.length) {
-    return ok({ familyId, familyName: res.data[0].name || '家庭' })
-  }
-  await db.collection('spectators').add({ data: { openid, familyId, since: db.serverDate() } })
-  return ok({ familyId, familyName: res.data[0].name || '家庭' })
+  return fail('围观功能已关闭，请使用邀请码加入家庭')
 }
 
 // 列出本家庭围观者（仅 admin）
@@ -839,44 +814,6 @@ async function transferAdmin(member, targetOpenid) {
   await db.collection('families').doc(member.familyId).update({ data: { ownerOpenid: targetOpenid } })
   await db.collection('members').doc(member._id).update({ data: { role: 'user' } })
   return ok({ transferred: true })
-}
-
-// 列出本家庭待审核申请（仅管理员）
-async function getPendingMembers(member) {
-  if (member.role !== 'admin') return fail('仅管理员可操作')
-  const res = await db.collection('joinRequests').where({ familyId: member.familyId, status: 'pending' }).limit(100).get()
-  return res.data.map((r) => ({
-    openid: r._id,
-    nickname: r.nickname || '',
-    requestedAt: r.requestedAt || null,
-  }))
-}
-
-// 管理员通过申请：转为正式成员并删除待审核记录
-async function approveJoin(member, targetOpenid) {
-  if (member.role !== 'admin') return fail('仅管理员可操作')
-  const req = await db.collection('joinRequests').doc(targetOpenid).get().catch(() => null)
-  if (!req || !req.data || req.data.familyId !== member.familyId) return fail('申请不存在')
-  const name = (req.data.nickname || '').trim()
-  await db.collection('members').doc(targetOpenid).set({
-    data: {
-      familyId: member.familyId, role: 'user', nickname: name, joinedAt: db.serverDate(),
-      totalScore: 0, monthlyScore: 0, monthlyKey: '', spentScore: 0,
-    },
-  })
-  await db.collection('joinRequests').doc(targetOpenid).remove()
-  // 升级为成员后，清除其对该家庭的围观记录（R14）
-  await db.collection('spectators').where({ openid: targetOpenid, familyId: member.familyId }).remove()
-  return ok({ approved: true, openid: targetOpenid })
-}
-
-// 管理员拒绝申请：仅删除待审核记录，不加入家庭
-async function rejectJoin(member, targetOpenid) {
-  if (member.role !== 'admin') return fail('仅管理员可操作')
-  const req = await db.collection('joinRequests').doc(targetOpenid).get().catch(() => null)
-  if (!req || !req.data || req.data.familyId !== member.familyId) return fail('申请不存在')
-  await db.collection('joinRequests').doc(targetOpenid).remove()
-  return ok({ rejected: true, openid: targetOpenid })
 }
 
 const ADMIN_ONLY_FIELDS = ['users', 'bonusTasks', 'penaltyTasks', 'disabledFixedTasks', 'fixedTaskOrder', 'holidayRules', 'reminder', 'rewards', 'rewardsEnabled']
@@ -1262,27 +1199,14 @@ exports.main = async (event) => {
     if (action === 'initCollections') return await initCollections()
     if (action === 'createFamily') return await createFamily(OPENID, event.nickname)
     if (action === 'requestJoin') return await requestJoin(OPENID, event.inviteCode, event.nickname)
-    if (action === 'getMyJoinRequest') return ok(await getMyJoinRequest(OPENID))
     if (action === 'resolveInviteCode') return ok(await resolveInviteCode(event.inviteCode))
     if (action === 'spectateFamily') return ok(await spectateFamily(OPENID, event.inviteCode))
     if (action === 'stopSpectating') return ok(await stopSpectating(OPENID, event.familyId))
 
-    // getMyFamily：多家庭视图。home = 本人所属家庭（含角色/邀请码/名称）；spectating = 围观中的家庭列表
+    // getMyFamily：home = 本人所属家庭（含角色/邀请码/名称）；围观已关闭，spectating 恒为空
     if (action === 'getMyFamily') {
-      const mapSpectating = async (list) => Promise.all((list || []).map(async (s) => {
-        const fam = await db.collection('families').doc(s.familyId).get().catch(() => null)
-        return {
-          familyId: s.familyId,
-          familyName: fam && fam.data ? (fam.data.name || '家庭') : '家庭',
-          inviteCode: fam && fam.data ? (fam.data.inviteCode || '') : '',
-          since: s.since || null,
-        }
-      }))
       const member = await getMember(OPENID)
-      if (!member) {
-        const specs = await db.collection('spectators').where({ openid: OPENID }).limit(100).get()
-        return ok({ home: null, spectating: await mapSpectating(specs.data) })
-      }
+      if (!member) return ok({ home: null, spectating: [] })
       const fam = await db.collection('families').doc(member.familyId).get().catch(() => null)
       const home = {
         familyId: member.familyId,
@@ -1290,8 +1214,7 @@ exports.main = async (event) => {
         inviteCode: fam && fam.data ? fam.data.inviteCode : '',
         name: fam && fam.data ? (fam.data.name || '家庭') : '家庭',
       }
-      const specs = await db.collection('spectators').where({ openid: OPENID }).limit(100).get()
-      return ok({ home, spectating: await mapSpectating(specs.data) })
+      return ok({ home, spectating: [] })
     }
     if (action === 'leaveFamily') return await leaveFamily(OPENID)
 
@@ -1353,6 +1276,10 @@ exports.main = async (event) => {
       if (action === 'getProgress') return await store.getProgress(targetFamilyId, childId, event.moduleId)
       if (action === 'getWeeklyLearning') return await store.getWeeklyLearning(targetFamilyId, childId, event.weekStart, event.weekEnd)
       if (action === 'getAssessment') return await store.getAssessment(targetFamilyId, childId)
+      if (action === 'setProgressLevel') {
+        if (access.kind !== 'member') return fail('仅家庭成员可操作')
+        return await store.setProgressLevel(targetFamilyId, childId, event.moduleId, event.level)
+      }
     }
 
     // —— 本家庭专属管理（要求有 home 成员）——
@@ -1360,9 +1287,6 @@ exports.main = async (event) => {
     if (action === 'updateMyNickname') return await updateMyNickname(OPENID, event.nickname)
     if (action === 'removeMember') return await removeMember(member, event.openid)
     if (action === 'transferAdmin') return await transferAdmin(member, event.openid)
-    if (action === 'getPendingMembers') return ok(await getPendingMembers(member))
-    if (action === 'approveJoin') return await approveJoin(member, event.openid)
-    if (action === 'rejectJoin') return await rejectJoin(member, event.openid)
     if (action === 'recalcScores') {
       // 使用当前查看家庭（event.familyId，回退 home 家庭）；仅当重算的是本人所属家庭时才写回缓存
       const fid = event.familyId || member.familyId

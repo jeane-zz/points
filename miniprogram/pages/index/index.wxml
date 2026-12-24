@@ -23,25 +23,12 @@
       </view>
 
       <block wx:if="{{activeTab === 'checkin'}}">
-      <!-- D6 围观只读横幅 -->
-      <view wx:if="{{isSpectator}}" class="spectator-banner">
-        <text class="spectator-icon">👁</text>
-        <view class="spectator-text-wrap">
-          <text class="spectator-text">围观中 · {{spectatorName}}</text>
-          <text class="spectator-tip">只读，不可修改</text>
-        </view>
-        <view class="spectator-actions">
-          <view class="apply-btn" bindtap="onApplyJoin">申请加入</view>
-        </view>
-      </view>
-
       <!-- 完整头部 + 统计（新版渐变英雄卡） -->
       <view class="home-hero">
         <view class="hero-top">
           <view class="hero-user">
             <view class="hero-avatar">
-              <image wx:if="{{currentUser.avatar}}" class="avatar-img" src="{{currentUser.avatar}}" mode="aspectFill" />
-              <text wx:else>{{currentUser.emoji || '👤'}}</text>
+              <text>{{currentUser.emoji || '👤'}}</text>
             </view>
             <view class="hero-greeting">
               <text class="greeting-text">{{greeting}}</text>

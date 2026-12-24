@@ -39,13 +39,16 @@
     <view class="gh-back" bindtap="onBack">‹ 返回游戏列表</view>
     <block wx:if="{{activeGame.id === 'hanzi'}}">
       <view class="gh-subtabs">
-        <view class="gh-subtab {{hanziMode === 'flashcard' ? 'active' : ''}}"
-              data-mode="flashcard" bindtap="onSwitchHanziMode">汉字闪卡 · 1078 字</view>
-        <view class="gh-subtab {{hanziMode === 'game' ? 'active' : ''}}"
-              data-mode="game" bindtap="onSwitchHanziMode">汉字小游戏</view>
+        <view class="gh-subtab" data-mode="wordbank" bindtap="onSwitchHanziMode">字库 · 1078 字 ›</view>
+        <view class="gh-subtab active">汉字小游戏</view>
       </view>
-      <hanzi-flashcard wx:if="{{hanziMode === 'flashcard'}}"></hanzi-flashcard>
-      <hanzi-game wx:else></hanzi-game>
+      <hanzi-game></hanzi-game>
+    </block>
+    <block wx:elif="{{activeGame.id === 'pinyin'}}">
+      <pinyin-flashcard></pinyin-flashcard>
+    </block>
+    <block wx:elif="{{activeGame.id === 'math'}}">
+      <math-quiz></math-quiz>
     </block>
   </block>
 </view>

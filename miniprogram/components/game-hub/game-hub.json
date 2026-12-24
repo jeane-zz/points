@@ -1,7 +1,8 @@
 {
   "component": true,
   "usingComponents": {
-    "hanzi-flashcard": "/components/hanzi-flashcard/hanzi-flashcard",
-    "hanzi-game": "/components/hanzi-game/hanzi-game"
+    "hanzi-game": "/components/hanzi-game/hanzi-game",
+    "pinyin-flashcard": "/components/pinyin-flashcard/pinyin-flashcard",
+    "math-quiz": "/components/math-quiz/math-quiz"
   }
 }

@@ -232,23 +232,17 @@ const DEFAULT_PENALTY_TASKS: Task[] = [
 
 const CURRENT_USER_KEY = 'app_current_user'
 
-// 多家庭状态（share-spectate 阶段 B）：一个本家庭（home，成员身份）+ 零到多个围观家庭（spectating）。
-// active 为当前查看家庭；视图目标统一用 getActiveFamilyId()，所有家庭数据读写均透传该 familyId。
+// 单家庭状态：home 为本人所属家庭；active 为当前家庭上下文。
+// 所有家庭数据读写统一透传 getActiveFamilyId()。
 export interface HomeState {
   familyId: string
   role: Role
   inviteCode: string
   name?: string
 }
-export interface SpectatedFamily {
-  familyId: string
-  familyName: string
-  inviteCode: string
-  since?: any
-}
 export interface ActiveContext {
   familyId: string
-  role: Role | 'spectator'
+  role: Role
   isSpectator: boolean
   inviteCode: string
   familyName: string
@@ -260,30 +254,12 @@ export type FamilyState = HomeState
 const ACTIVE_FAMILY_KEY = 'app_active_family'
 
 let home: HomeState | null = null
-let spectating: SpectatedFamily[] = []
 let active: ActiveContext | null = null
 
-// 默认 active 规则：本地记录 → home.familyId → spectating[0].familyId（B3）
 function recomputeActive() {
-  let target: string | null = null
-  const stored = (wx.getStorageSync(ACTIVE_FAMILY_KEY) as string) || ''
-  if (stored && ((home && home.familyId === stored) || spectating.some((s) => s.familyId === stored))) {
-    target = stored
-  }
-  if (!target && home) target = home.familyId
-  if (!target && spectating.length) target = spectating[0].familyId
-  active = target ? buildActive(target) : null
-}
-
-function buildActive(familyId: string): ActiveContext | null {
-  if (home && home.familyId === familyId) {
-    return { familyId, role: home.role, isSpectator: false, inviteCode: home.inviteCode, familyName: home.name || '我的家庭' }
-  }
-  const s = spectating.find((x) => x.familyId === familyId)
-  if (s) {
-    return { familyId, role: 'spectator', isSpectator: true, inviteCode: s.inviteCode, familyName: s.familyName }
-  }
-  return null
+  active = home
+    ? { familyId: home.familyId, role: home.role, isSpectator: false, inviteCode: home.inviteCode, familyName: home.name || '我的家庭' }
+    : null
 }
 
 export function getActiveFamilyId(): string {
@@ -291,7 +267,7 @@ export function getActiveFamilyId(): string {
 }
 
 export function isSpectator(): boolean {
-  return active ? active.isSpectator : false
+  return false
 }
 
 // 当前查看家庭的展示名（横幅用）；无 active 时回退 home 名或默认
@@ -335,26 +311,16 @@ export function onConfigChange(cb: () => void): () => void {
   }
 }
 
-// B8 loadFamily：调 getMyFamily 写 home/spectating，计算 active，返回 active 上下文。
-// 兼容阶段 A 部署前的单家庭响应格式（{ familyId, role, inviteCode }），部署后转多家庭格式。
+// 调 getMyFamily 写 home，计算 active 上下文；兼容旧单家庭响应格式。
 export async function loadFamily(): Promise<ActiveContext | null> {
   const res = await callDb<any>('getMyFamily')
   home = null
-  spectating = []
   if (res) {
     if (res.home !== undefined) {
-      // 阶段 A19/A20 部署后的多家庭格式
       home = res.home
         ? { familyId: res.home.familyId, role: res.home.role, inviteCode: res.home.inviteCode || '', name: res.home.name || '' }
         : null
-      spectating = (res.spectating || []).map((s: any) => ({
-        familyId: s.familyId,
-        familyName: s.familyName || '家庭',
-        inviteCode: s.inviteCode || '',
-        since: s.since,
-      }))
     } else if (res.familyId) {
-      // 阶段 A 部署前：单家庭格式兼容
       home = { familyId: res.familyId, role: res.role, inviteCode: res.inviteCode || '', name: '' }
     }
   }
@@ -371,7 +337,6 @@ export function setFamilyState(state: HomeState) {
 // 回到家庭页重新创建或加入。云端成员记录由 leaveFamily 云函数删除。
 export function resetFamilyState() {
   home = null
-  spectating = []
   active = null
   unsubscribeConfig()
   configCache = null
@@ -385,71 +350,16 @@ export async function leaveFamily(): Promise<void> {
   await callDb<{ left: boolean }>('leaveFamily')
 }
 
-// ---------- 分享落地 / 围观（share-spectate 阶段 B/C 客户端封装） ----------
-// resolveInviteCode / spectateFamily / fetchSpectators / removeSpectator / stopSpectating 直接转发云函数；
-// 这些云函数由阶段 A 部署后生效（A21/A24/A25/A26/A27）。阶段 B 已完成状态层与 familyId 透传，
-// 待 A 部署后即可联调（F9–F14）。
-
-// C2 落地页：解析邀请码 → { familyId, familyName }（B20 / A27）
-export function resolveInviteCode(inviteCode: string): Promise<{ familyId: string; familyName: string }> {
-  return callDb<{ familyId: string; familyName: string }>('resolveInviteCode', { inviteCode })
-}
-
-// C10 / B16 建立只读围观关系（A21）。成功后乐观写入本地 spectating，便于立即进入只读视图。
-export async function spectateFamily(inviteCode: string): Promise<{ familyId: string; familyName: string }> {
-  const res = await callDb<{ familyId: string; familyName: string }>('spectateFamily', { inviteCode })
-  if (!spectating.some((s) => s.familyId === res.familyId)) {
-    spectating.push({ familyId: res.familyId, familyName: res.familyName, inviteCode })
-  }
-  return res
-}
-
-// E2 / B17 管理员拉取本家庭围观者列表（A24，仅 admin）
-// 透传 familyId（视图目标），与 B11–B15 其余封装保持一致；云端据 active 家庭裁决。
-export function fetchSpectators(): Promise<Array<{ openid: string; since: any }>> {
-  return callDb<Array<{ openid: string; since: any }>>('getSpectators', { familyId: getActiveFamilyId() })
-}
-
-// E3 / B18 管理员移除围观者（A25，仅 admin）
-export function removeSpectator(openid: string): Promise<void> {
-  return callDb('removeSpectator', { openid, familyId: getActiveFamilyId() }).then(() => undefined)
-}
-
-// D5 / B19 围观者主动退出围观（A26）
-export function stopSpectating(familyId: string): Promise<void> {
-  return callDb('stopSpectating', { familyId }).then(() => undefined)
-}
-
-// 当前真实家庭成员身份（home）；spectating 为只读围观列表（B6）
+// 当前真实家庭成员身份（home）
 export function getHomeState(): FamilyState | null {
   return home
 }
 
-export function getSpectating(): SpectatedFamily[] {
-  return spectating
-}
-
-// 创建家庭（复用 family 页逻辑）；成功后写入 home 并据默认规则重算 active。
-// 调用方决定导航（C8/C9）。
+// 创建家庭；成功后写入 home 并重算 active。
 export async function createFamily(nickname: string): Promise<{ familyId: string; inviteCode: string; role: 'admin' }> {
   const res = await callDb<{ familyId: string; inviteCode: string; role: 'admin' }>('createFamily', { nickname })
   setFamilyState({ familyId: res.familyId, role: res.role, inviteCode: res.inviteCode, name: '' })
   return res
-}
-
-// B7 进入围观/切换后的只读视图：设 active + 重载 config + 标记就绪 + 进入首页。
-// 依赖阶段 A 部署（spectating 数据 + 云端按 familyId 返回配置）后真正可用。
-export async function enterSpectatorView(familyId: string): Promise<void> {
-  setActiveFamily(familyId)
-  await loadConfig(familyId)
-  getApp<IAppOption>().markReady()
-  wx.reLaunch({ url: '/pages/index/index' })
-}
-
-// B7 切换当前查看家庭：持久化 app_active_family + 重算 active。
-export function setActiveFamily(familyId: string): void {
-  wx.setStorageSync(ACTIVE_FAMILY_KEY, familyId)
-  recomputeActive()
 }
 
 // ---------- 家庭成员（查看与管理） ----------
@@ -483,38 +393,11 @@ export function transferAdmin(openid: string): Promise<void> {
   return callDb('transferAdmin', { openid }).then(() => undefined)
 }
 
-// ---------- 加入申请 / 待审核 ----------
+// ---------- 凭口令接入家庭 ----------
 
-export interface JoinRequest {
-  familyId: string
-  nickname: string
-  requestedAt: any
-  status: string
-}
-
-// 提交加入申请（仅写入待审核，不立即入会）
-export function requestJoin(inviteCode: string, nickname: string): Promise<{ pending: boolean; familyId: string }> {
-  return callDb<{ pending: boolean; familyId: string }>('requestJoin', { inviteCode, nickname })
-}
-
-// 申请方查询自己的待审核状态（无则 null）
-export function getMyJoinRequest(): Promise<JoinRequest | null> {
-  return callDb<JoinRequest | null>('getMyJoinRequest')
-}
-
-// 管理员拉取本家庭待审核列表
-export function fetchPendingMembers(): Promise<FamilyMember[]> {
-  return callDb<FamilyMember[]>('getPendingMembers')
-}
-
-// 管理员通过申请（传目标 openid）
-export function approveJoin(openid: string): Promise<void> {
-  return callDb('approveJoin', { openid }).then(() => undefined)
-}
-
-// 管理员拒绝申请（传目标 openid）
-export function rejectJoin(openid: string): Promise<void> {
-  return callDb('rejectJoin', { openid }).then(() => undefined)
+// 输入 6 位口令直接加入家庭，立即成为普通成员
+export function requestJoin(inviteCode: string, nickname: string): Promise<{ familyId: string; role: 'user' }> {
+  return callDb<{ familyId: string; role: 'user' }>('requestJoin', { inviteCode, nickname })
 }
 
 export function getFamilyId(): string {
@@ -549,10 +432,7 @@ export function setRoleOverride(role: Role | null) {
 }
 
 // 有效身份：预览覆盖优先，否则取真实身份。所有 UI 权限门控（奖励设置/兑换/拖拽等）读这个。
-// B4 视图角色：当前查看家庭为围观时返回 'spectator'，写门控自动失效；
-// 否则返回真实身份（含角色预览覆盖）。所有既有 getRole()==='admin' 判断无需改动。
-export function getRole(): Role | 'spectator' {
-  if (active && active.isSpectator) return 'spectator'
+export function getRole(): Role {
   return getRoleOverride() || getRealRole()
 }
 
@@ -561,7 +441,7 @@ export function getInviteCode(): string {
 }
 
 // 兼容旧调用点：角色改为读成员身份（不再手动切换）
-export function getCurrentRole(): Role | 'spectator' {
+export function getCurrentRole(): Role {
   return getRole()
 }
 

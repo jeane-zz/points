@@ -1,12 +1,6 @@
 <navigation-bar title="积分钱包" back="{{true}}" color="black" background="#FFF"></navigation-bar>
   <guide-fab />
 <scroll-view class="page-body" scroll-y>
-  <!-- D6/D11 围观只读横幅 -->
-  <view wx:if="{{isSpectator}}" class="spectator-banner">
-    <text class="spectator-icon">👁</text>
-    <text class="spectator-text">围观中 · 只读视图</text>
-  </view>
-
   <block wx:if="{{isAdmin}}">
     <!-- 管理员：总开关 -->
     <view class="section">

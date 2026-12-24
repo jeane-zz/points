@@ -63,10 +63,13 @@ function nextMasteryState(prev, correct, now) {
   })
 }
 
-/** 进度自动升级双条件：作答量 ≥15 且正确率 ≥80% */
-function deriveLevel(currentLevel, totalAnswers, correctAnswers) {
+/**
+ * 进度自动升级双条件：当前级别内作答量 ≥15 且正确率 ≥80%，每次最多 +1 级。
+ * 注意：传入的必须是「本级作答量」，不能用模块累计作答量，否则连刷会跳级。
+ */
+function deriveLevel(currentLevel, levelAnswers, levelCorrect) {
   let level = Math.max(1, currentLevel || 1)
-  if (totalAnswers >= UPGRADE_MIN_ANSWERS && correctAnswers / totalAnswers >= UPGRADE_MIN_RATE) {
+  if (levelAnswers >= UPGRADE_MIN_ANSWERS && levelCorrect / levelAnswers >= UPGRADE_MIN_RATE) {
     level += 1
   }
   return level
@@ -147,17 +150,31 @@ function createLearningStore(database, cmd, openid) {
       }
     }
 
-    // 派生 Progress：统计该模块累计作答量与正确率，满足双条件则升级
+    // 派生 Progress：累计量仅作统计，升级只看「当前级别内」的作答量与正确率
     const countRes = await answers.where({ familyId, childId, moduleId }).count()
     const totalAnswers = countRes.total
     const correctRes = await answers.where({ familyId, childId, moduleId, correct: true }).count()
     const correctAnswers = correctRes.total
     const progRes = await progresses.where({ familyId, childId, moduleId }).limit(1).get()
     const prog = progRes.data && progRes.data.length ? progRes.data[0] : null
-    const level = deriveLevel(prog ? prog.level : 1, totalAnswers, correctAnswers)
+    const currentLevel = prog ? prog.level : 1
+    const batchCorrect = records.reduce((s, r) => s + (r.correct ? 1 : 0), 0)
+    const levelAnswers = (prog ? prog.levelAnswers || 0 : 0) + records.length
+    const levelCorrect = (prog ? prog.levelCorrect || 0 : 0) + batchCorrect
+    const level = deriveLevel(currentLevel, levelAnswers, levelCorrect)
+    const upgraded = level > currentLevel
     const progId = prog && prog._id
     const progDoc = Object.assign({}, prog || {}, {
-      familyId, childId, moduleId, level, totalAnswers, correctAnswers, updatedAt: now,
+      familyId,
+      childId,
+      moduleId,
+      level,
+      totalAnswers,
+      correctAnswers,
+      levelAnswers: upgraded ? 0 : levelAnswers,
+      levelCorrect: upgraded ? 0 : levelCorrect,
+      levelStartedAt: upgraded || !prog ? now : (prog.levelStartedAt || now),
+      updatedAt: now,
     })
     delete progDoc._id
     if (progId) {
@@ -165,7 +182,14 @@ function createLearningStore(database, cmd, openid) {
     } else {
       await progresses.add({ data: progDoc })
     }
-    return ok({ submitted: records.length, level, totalAnswers, correctAnswers })
+    return ok({
+      submitted: records.length,
+      level,
+      totalAnswers,
+      correctAnswers,
+      levelAnswers: progDoc.levelAnswers,
+      levelCorrect: progDoc.levelCorrect,
+    })
   }
 
   /** 取到期复习卡：错卡优先，其次按 nextReviewAt 升序 */
@@ -222,6 +246,33 @@ function createLearningStore(database, cmd, openid) {
     return ok({ assessment: res.data && res.data.length ? res.data[0] : null })
   }
 
+  /** 家长手动调整级别：仅改 Progress 与本级计数，不清掌握度与作答记录 */
+  async function setProgressLevel(familyId, childId, moduleId, targetLevel) {
+    if (!moduleId || typeof moduleId !== 'string') return fail('缺少 moduleId')
+    const level = Number(targetLevel)
+    if (!Number.isInteger(level) || level < 1 || level > 17) return fail('级别须为 1~17 的整数')
+    const now = Date.now()
+    const progRes = await progresses.where({ familyId, childId, moduleId }).limit(1).get()
+    const prog = progRes.data && progRes.data.length ? progRes.data[0] : null
+    const doc = Object.assign({}, prog || {}, {
+      familyId,
+      childId,
+      moduleId,
+      level,
+      levelAnswers: 0,
+      levelCorrect: 0,
+      levelStartedAt: now,
+      updatedAt: now,
+    })
+    delete doc._id
+    if (prog && prog._id) {
+      await progresses.doc(prog._id).set({ data: doc })
+    } else {
+      await progresses.add({ data: doc })
+    }
+    return ok({ level })
+  }
+
   return {
     submitLearningBatch,
     getDueCards,
@@ -229,6 +280,7 @@ function createLearningStore(database, cmd, openid) {
     getWeeklyLearning,
     saveAssessment,
     getAssessment,
+    setProgressLevel,
   }
 }
 

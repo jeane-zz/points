@@ -1,8 +1,8 @@
-import { initStorage, loadFamily, loadConfig, getMyJoinRequest, getCurrentUserId, isConfigReady } from './utils/data'
+import { initStorage, loadFamily, loadConfig, getCurrentUserId, isConfigReady } from './utils/data'
 import { initSfx, pauseBgm, resumeBgm } from './utils/sfx'
 import { reportError } from './utils/error'
 import { clearHanziContentCache } from './utils/hanzi-content'
-import { eyeTracker, getEyeThresholds, EyeReminderLevel } from './utils/eye-time'
+import { eyeTracker, getEyeThresholds, setReminderModalOpen, EyeReminderLevel } from './utils/eye-time'
 
 // 用眼强提醒：需主动确认；「再玩 5 分钟」要二次确认（规格 3.12）
 function handleEyeReminder(level: EyeReminderLevel): void {
@@ -11,6 +11,7 @@ function handleEyeReminder(level: EyeReminderLevel): void {
     return
   }
   const hardMin = getEyeThresholds().hardMin
+  setReminderModalOpen(true)
   wx.showModal({
     title: '休息提醒',
     content: `今天已经使用小程序 ${hardMin} 分钟，建议休息一下`,
@@ -18,6 +19,7 @@ function handleEyeReminder(level: EyeReminderLevel): void {
     cancelText: '再玩 5 分钟',
     success: (res) => {
       if (res.confirm) {
+        setReminderModalOpen(false)
         eyeTracker.acknowledgeHard()
         wx.showToast({ title: '好的，休息一下眼睛吧', icon: 'none', duration: 2500 })
         return
@@ -28,11 +30,14 @@ function handleEyeReminder(level: EyeReminderLevel): void {
         confirmText: '就 5 分钟',
         cancelText: '好的，休息',
         success: (res2) => {
+          setReminderModalOpen(false)
           if (res2.confirm) eyeTracker.snooze(5)
           else eyeTracker.acknowledgeHard()
         },
+        fail: () => setReminderModalOpen(false),
       })
     },
+    fail: () => setReminderModalOpen(false),
   })
 }
 
@@ -46,7 +51,7 @@ App<IAppOption>({
   // 避免 bootstrap 异步解析家庭/config 期间页面读到空数据。
   ready: Promise.resolve(),
   _resolveReady: (() => {}) as () => void,
-  // 从分享卡片打开时带入的邀请码（未加入家庭则自动加入，修改点 3/4）
+  // 启动参数带入的口令（历史链接兜底）
   _pendingInviteCode: '',
 
   onLaunch(options?: WechatMiniprogram.App.LaunchShowOption) {
@@ -131,23 +136,14 @@ App<IAppOption>({
       console.log('[bootstrap] loadFamily start')
       const ctx = await loadFamily()
       console.log('[bootstrap] loadFamily result:', JSON.stringify(ctx))
-      // B21 无 home 且无 spectating：先查待审核，再区分分享进入 / 全新用户
+      // 无家庭上下文：进入家庭页创建/接入
       if (!ctx) {
-        try {
-          const pending = await getMyJoinRequest()
-          if (pending) {
-            wx.reLaunch({ url: '/pages/join/join?mode=pending' })
-            return
-          }
-        } catch (e) {
-          console.error('getMyJoinRequest failed', e)
-        }
-        // 来自分享卡片：交给 landing 页处理（预选/三按钮），不在此覆盖
+        // 启动参数带 inviteCode（历史链接兜底）：不覆盖，交由页面自身处理
         if (this._pendingInviteCode) return
         wx.reLaunch({ url: '/pages/family/family' })
         return
       }
-      // B22 有 home 或 spectating：loadFamily 已重算 active，重载 config 后 markReady
+      // 有 home：loadFamily 已重算 active，重载 config 后 markReady
       console.log('[bootstrap] loadConfig start')
       try {
         await loadConfig(ctx.familyId)

@@ -7,22 +7,10 @@
     <text class="switch-row-arrow">▾</text>
   </view>
 
-  <!-- D6/D9 围观只读横幅 -->
-  <view wx:if="{{isSpectator}}" class="spectator-banner">
-    <text class="spectator-icon">👁</text>
-    <view class="spectator-text-wrap">
-      <text class="spectator-text">围观中 · 只读视图</text>
-      <text class="spectator-tip">可申请转为正式成员</text>
-    </view>
-    <view class="spectator-actions">
-      <view class="apply-btn" bindtap="onApplyJoin">申请加入</view>
-    </view>
-  </view>
-
   <view class="section">
     <view class="section-title">当前身份</view>
     <view class="role-badge {{isAdmin ? 'admin' : ''}}">{{roleLabel}}{{isPreview ? '（预览）' : ''}}</view>
-    <!-- 仅真实管理员可切换身份；普通用户只展示身份，无入口；围观只读时隐藏 -->
+    <!-- 仅真实管理员可切换身份；普通用户只展示身份，无入口 -->
     <view wx:if="{{canSwitch && !isSpectator}}" class="role-switch">
       <view class="seg {{viewAs === 'admin' ? 'active' : ''}}" bindtap="onSwitchRole" data-role="admin">管理员</view>
       <view class="seg {{viewAs === 'user' ? 'active' : ''}}" bindtap="onSwitchRole" data-role="user">普通用户</view>
@@ -36,8 +24,7 @@
     <block wx:for="{{users}}" wx:key="id">
       <view class="user-item {{currentUserId === item.id ? 'active' : ''}}" bindtap="onUserSelect" data-userid="{{item.id}}">
         <view class="kid-info">
-          <image wx:if="{{item.avatar}}" class="kid-avatar" src="{{item.avatar}}" mode="aspectFill"></image>
-          <text wx:else class="kid-emoji">{{item.emoji || '👶'}}</text>
+          <text class="kid-emoji">{{item.emoji || '👶'}}</text>
           <text class="kid-name">{{item.name}}</text>
         </view>
         <view class="kid-right">
@@ -103,39 +90,6 @@
     <view class="hint">开启后小朋友首页出现「积分钱包」，可用攒下的积分兑换现金/礼物/玩乐。</view>
   </view>
 
-  <!-- 待审核申请（仅管理员，有数据才展示） -->
-  <view wx:if="{{isAdmin && pendingMembers.length > 0}}" class="section">
-    <view class="section-title">待审核申请</view>
-    <view wx:for="{{pendingMembers}}" wx:key="openid" class="member-row">
-      <view class="member-info">
-        <view class="member-text">
-          <text class="member-name">{{item.nickname || '未命名'}}</text>
-          <text wx:if="{{item.timeText}}" class="member-sub">{{item.timeText}} 申请</text>
-        </view>
-      </view>
-      <view class="member-actions">
-        <button class="primary-button sm" catchtap="onApproveJoin" data-openid="{{item.openid}}">通过</button>
-        <button class="danger-button sm" catchtap="onRejectJoin" data-openid="{{item.openid}}">拒绝</button>
-      </view>
-    </view>
-  </view>
-
-  <!-- E2 正在围观（仅本家庭管理员，非围观视图，有数据才展示） -->
-  <view wx:if="{{isAdmin && !isSpectator && spectators.length > 0}}" class="section">
-    <view class="section-title">正在围观</view>
-    <view wx:for="{{spectators}}" wx:key="openid" class="member-row">
-      <view class="member-info">
-        <view class="member-text">
-          <text class="member-name">游客{{item.openid.slice(-4)}}</text>
-          <text wx:if="{{item.timeText}}" class="member-sub">{{item.timeText}} 开始围观</text>
-        </view>
-      </view>
-      <view class="member-actions">
-        <button class="danger-button sm" catchtap="onRemoveSpectator" data-openid="{{item.openid}}">移除</button>
-      </view>
-    </view>
-  </view>
-
   <!-- 食谱：入口卡片，点击跳转到食谱页（仅含三餐打卡项时显示） -->
   <view wx:if="{{showRecipe && !isSpectator}}" class="section">
     <view class="section-title"><view class="icon icon-recipe title-icon"></view>食谱</view>
@@ -183,26 +137,17 @@
       <text class="picker-value">{{inviteCode || '—'}}</text>
     </view>
     <view class="btn-row">
-      <button wx:if="{{inviteCode && !isSpectator}}" class="primary-button" open-type="share">分享给微信好友</button>
-      <button wx:if="{{inviteCode && !isSpectator}}" class="ghost-button" bindtap="copyInvite">复制邀请码</button>
+      <button wx:if="{{inviteCode && !isSpectator}}" class="primary-button" bindtap="copyInvite">复制邀请码</button>
     </view>
-    <view class="hint">家庭成员是共同记分的家长（微信好友）；小朋友是被记分对象，在上面「新增小朋友」添加。点「分享给微信好友」邀请另一位家长加入，共享这份积分数据。</view>
+    <view class="hint">家庭成员是共同记分的家长；小朋友是被记分对象，在上面「新增小朋友」添加。复制口令给家人，在家庭页输入即可接入同一份积分配置。</view>
   </view>
 
-  <!-- 退出当前家庭：危险操作，二次确认（围观只读时不展示） -->
+  <!-- 退出当前家庭：危险操作，二次确认 -->
   <view wx:if="{{!isSpectator}}" class="section">
     <button class="danger-button" bindtap="onLeaveFamily">退出当前家庭</button>
     <view class="hint">退出后需用邀请码重新加入，本设备的本地偏好（音效等）保留。</view>
   </view>
 
-  <!-- D5/D9 退出围观（仅围观只读视图展示） -->
-  <view wx:if="{{isSpectator}}" class="section">
-    <button class="danger-button" bindtap="onExitSpectate">退出围观</button>
-    <view class="hint">退出后不再看到该家庭的积分数据，可重新用邀请码围观。</view>
-  </view>
-
-  <!-- D1 家庭切换器 -->
-  <family-switcher id="switcher" />
 </scroll-view>
 
 <!-- 编辑小朋友弹层：点每行 ✏️ 打开，改动实时保存 -->
@@ -211,24 +156,19 @@
     <view class="edit-title">编辑小朋友</view>
     <input class="text-input" placeholder="小朋友名字" value="{{editName}}" bindinput="onEditNameInput" />
 
-    <!-- 头像预览 + 自定义图片 -->
+    <!-- 头像预览（仅表情） -->
     <view class="editor-label">头像</view>
     <view class="avatar-pick">
-      <image wx:if="{{editAvatar}}" class="avatar-preview" src="{{editAvatar}}" mode="aspectFill"></image>
-      <text wx:else class="avatar-preview-emoji">{{editEmoji || '👶'}}</text>
-      <view class="avatar-actions">
-        <view class="pick-btn" catchtap="onEditPickImage">选择图片</view>
-        <view wx:if="{{editAvatar}}" class="pick-btn ghost" catchtap="onEditClearImage">用表情代替</view>
-      </view>
+      <text class="avatar-preview-emoji">{{editEmoji || '👶'}}</text>
     </view>
 
-    <!-- emoji 选择（选中即用 emoji，清除自定义图片） -->
-    <view class="editor-label">或选个表情</view>
+    <!-- emoji 选择 -->
+    <view class="editor-label">选个表情</view>
     <scroll-view class="emoji-row" scroll-x>
       <text
         wx:for="{{kidEmojis}}"
         wx:key="*this"
-        class="emoji-chip {{!editAvatar && editEmoji === item ? 'active' : ''}}"
+        class="emoji-chip {{editEmoji === item ? 'active' : ''}}"
         catchtap="onEditEmoji"
         data-emoji="{{item}}"
       >{{item}}</text>

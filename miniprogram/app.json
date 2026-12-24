@@ -2,17 +2,16 @@
   "pages": [
     "pages/index/index",
     "pages/family/family",
-    "pages/landing/landing",
     "pages/users/users",
     "pages/tasks/tasks",
     "pages/statistics/statistics",
     "pages/history/history",
     "pages/recipe/recipe",
-    "pages/join/join",
     "pages/wallet/wallet",
     "pages/checkin/checkin",
     "pages/checkin/settings",
-    "pages/guide/guide"
+    "pages/guide/guide",
+    "pages/wordbank/wordbank"
   ],
   "subpackages": [
     {
@@ -41,6 +40,5 @@
   },
   "componentFramework": "glass-easel",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents",
-  "serviceMarket": true
+  "lazyCodeLoading": "requiredComponents"
 }

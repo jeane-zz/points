@@ -14,8 +14,6 @@ import {
   getFamilyId,
   isConfigReady,
   isSpectator,
-  getActiveFamilyName,
-  getInviteCode,
   formatDate,
   isRewardsEnabled,
   isCheckinEnabled,
@@ -101,8 +99,7 @@ Page({
     statsRange: { daily: '', weekly: '', monthly: '' },
       showWallet: false, // 是否展示积分钱包入口（管理员开启积分兑换后）
     showCheckin: true, // 是否展示个人打卡入口（本地偏好，默认开启）
-    isSpectator: false, // 当前是否为围观只读视图（D6/D7）
-    spectatorName: '', // 围观横幅显示的家庭名
+    isSpectator: false, // 只读保护标记（围观已关闭）
     collapsed: false, // 是否已吸顶为缩略条（修改点 2）
     bgmOn: false, // 背景音开关
     // 今日目标进度（P1：进度环可视化）
@@ -138,21 +135,8 @@ Page({
     // 同步背景音开关状态；若已开启则续播（幂等，不会重头放）
     this.setData({ bgmOn: isBgmEnabled() })
     startBgm()
-    // D6/D7：围观只读视图标记（B4 getRole()→'spectator' 已生效）
-    const spectator = isSpectator()
-    this.setData({ isSpectator: spectator, spectatorName: getActiveFamilyName() })
     await this.loadPageData(this.data.currentDate || formatDate(new Date()))
     this.maybeRemind()
-  },
-
-  // E4 围观视图「申请加入」入口：复用 join 页完成昵称填写 + requestJoin + 等待审核
-  onApplyJoin() {
-    const code = getInviteCode()
-    if (!code) {
-      wx.showToast({ title: '缺少邀请码', icon: 'none' })
-      return
-    }
-    wx.navigateTo({ url: `/pages/join/join?mode=request&inviteCode=${code}` })
   },
 
   // 背景音开关

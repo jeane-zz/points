@@ -1,0 +1,242 @@
+/* 字库总览页：马卡龙色系，已认识薄荷绿、已掌握深薄荷描边、未认识白底 */
+.wb-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #FFFAF5 0%, #FFF2EA 100%);
+  padding: var(--sp-3) var(--sp-4) var(--sp-6);
+  box-sizing: border-box;
+}
+
+.wb-spectator {
+  background: linear-gradient(135deg, #eef2ff 0%, #f3eaff 100%);
+  border: 2rpx solid #d6c9ff;
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+/* 进度总览 */
+.wb-hero {
+  background: var(--hero-grad);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  box-shadow: var(--sh-card);
+  margin-bottom: var(--sp-3);
+}
+
+.wb-hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.wb-hero-label {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.wb-hero-count {
+  display: flex;
+  align-items: baseline;
+  margin-top: 2px;
+}
+
+.wb-hero-num {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--text-1);
+  line-height: 1.15;
+}
+
+.wb-hero-den {
+  font-size: 14px;
+  color: var(--text-2);
+  margin-left: 4px;
+}
+
+.wb-hero-pct {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--coral-deep);
+}
+
+.wb-track {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+
+.wb-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, #6ECBA0 0%, #A8E6CF 100%);
+  transition: width 0.25s ease;
+}
+
+.wb-hero-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* 筛选与搜索 */
+.wb-toolbar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  box-shadow: var(--sh-row);
+  margin-bottom: var(--sp-3);
+}
+
+.wb-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.wb-tab {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 8px 0;
+  border-radius: var(--r-pill);
+  background: var(--field);
+  transition: transform 0.12s ease;
+}
+
+.wb-tab:active { transform: scale(0.97); }
+
+.wb-tab.active {
+  background: var(--coral);
+  color: #FFFFFF;
+  box-shadow: var(--sh-btn);
+}
+
+.wb-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wb-search {
+  flex: 1;
+  height: 36px;
+  padding: 0 34px 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--field);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--text-1);
+  box-sizing: border-box;
+}
+
+.wb-clear {
+  position: absolute;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.wb-hint {
+  margin-top: var(--sp-2);
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* 字格网格：每行 5 字，水平居中且等距，末行不足也居中 */
+.wb-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.wb-cell {
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 17%;
+  height: 54px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-row);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.2s ease;
+}
+
+.wb-cell:active { transform: scale(0.93); }
+
+.wb-cell.known {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+}
+
+.wb-cell.mastered {
+  background: #D8F4E7;
+  border-color: var(--mint-deep);
+}
+
+.wb-char {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-1);
+  line-height: 1;
+}
+
+.wb-cell.known .wb-char { color: #3B8A68; }
+
+.wb-mark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.known-mark { color: var(--mint-deep); }
+.mastered-mark { color: #E2A24B; }
+
+.wb-empty {
+  padding: 40px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.wb-more {
+  margin-top: var(--sp-4);
+  padding: 12px 0;
+  text-align: center;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--coral-deep);
+}
+
+.wb-more:active { transform: scale(0.98); }
+
+.wb-end {
+  margin-top: var(--sp-4);
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+}

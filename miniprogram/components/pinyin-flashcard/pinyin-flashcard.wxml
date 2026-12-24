@@ -1,0 +1,13 @@
+<!-- 拼音闪卡：仅做数据适配，交互全部交给通用闪卡引擎 -->
+<view class="pf-wrap">
+  <flashcard-engine
+    cards="{{items}}"
+    module-id="{{moduleId}}"
+    child-id="{{childId}}"
+    title="{{title}}"
+    has-more="{{hasMore}}"
+    footnote="拼音小卡片 · 声母 / 韵母 / 整体认读 / 拼读 · 点喇叭听例字发音"
+    bind:nearend="onNearEnd"
+    bind:loadmore="onLoadmore"
+  />
+</view>

@@ -7,6 +7,9 @@ import {
   getEyeThresholds,
   setEyeThresholds,
   DEFAULT_EYE_THRESHOLDS,
+  isReminderModalOpen,
+  setReminderModalOpen,
+  onReminderModalChange,
 } from './eye-time'
 
 const T0 = Date.parse('2026-12-23T02:00:00+08:00')
@@ -127,5 +130,21 @@ describe('eye-time 用眼健康计时', () => {
     tracker.tick()
     expect(getEyeUsedMs('c1', now)).toBe(10 * EYE_MINUTE_MS)
     expect(reminders).toEqual(['soft'])
+  })
+})
+
+describe('强提醒弹窗状态订阅', () => {
+  afterEach(() => setReminderModalOpen(false))
+
+  test('打开与关闭通知订阅者，取消订阅后不再收到通知', () => {
+    const seen: boolean[] = []
+    const off = onReminderModalChange((open) => seen.push(open))
+    setReminderModalOpen(true)
+    expect(isReminderModalOpen()).toBe(true)
+    setReminderModalOpen(true) // 重复设置不触发
+    setReminderModalOpen(false)
+    off()
+    setReminderModalOpen(true)
+    expect(seen).toEqual([true, false])
   })
 })

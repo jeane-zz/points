@@ -1,0 +1,329 @@
+/* 毛毛虫吃豆豆动效条：纯 WXSS 动画，零图片、零网络；所有位置由 caterpillar-layout 计算后内联下发 */
+.cat-strip {
+  position: relative;
+  height: 160rpx;
+  margin-bottom: 20rpx;
+  border-radius: 32rpx;
+  overflow: hidden;
+  transition: box-shadow 0.25s ease;
+}
+.cat-strip.tone-coral {
+  background: linear-gradient(180deg, #FFF8F5 0%, #FFEBE4 100%);
+}
+.cat-strip.tone-mint {
+  background: linear-gradient(180deg, #F3FBF7 0%, #E1F6EA 100%);
+}
+.cat-strip.tone-sky {
+  background: linear-gradient(180deg, #F2F9FE 0%, #E0F0FC 100%);
+}
+.cat-strip.is-full {
+  box-shadow: inset 0 0 0 3rpx rgba(124, 205, 125, 0.55);
+}
+
+/* 天空里的小草坡 + 虚线小路 */
+.cat-ground {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -18rpx;
+  height: 62rpx;
+  border-radius: 50%;
+  background: rgba(143, 206, 128, 0.26);
+}
+.cat-strip::before {
+  content: '';
+  position: absolute;
+  left: 28rpx;
+  right: 28rpx;
+  top: 66rpx;
+  height: 4rpx;
+  background-image: radial-gradient(circle, rgba(130, 175, 115, 0.34) 2rpx, transparent 2rpx);
+  background-size: 16rpx 4rpx;
+  background-repeat: repeat-x;
+}
+
+.cat-badge {
+  position: absolute;
+  top: 14rpx;
+  right: 20rpx;
+  z-index: 40;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--coral-deep);
+}
+.tone-mint .cat-badge { color: #3E9B6E; }
+.tone-sky .cat-badge { color: #4A8FC0; }
+
+/* 位置锚点：left/top 为 0，靠 translateX 平移；带一点回弹的过渡 */
+.cat-pos {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+/* ---------- 豆豆 ---------- */
+.cat-bean {
+  position: absolute;
+  left: -22rpx;
+  top: 46rpx;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #EAF9B4 0%, #BCE773 52%, #85CF58 100%);
+  box-shadow: 0 6rpx 10rpx rgba(110, 170, 70, 0.25), inset -4rpx -5rpx 0 rgba(90, 140, 50, 0.12);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  transform-origin: 50% 50%;
+}
+.cat-bean.eaten {
+  transform: scale(0.1);
+  opacity: 0;
+  /* 等脑袋凑近再消失，看起来像被一口吞掉 */
+  transition: transform 0.22s ease 0.18s, opacity 0.22s ease 0.18s;
+}
+.cat-bean-leaf {
+  position: absolute;
+  left: 14rpx;
+  top: -8rpx;
+  width: 16rpx;
+  height: 12rpx;
+  border-radius: 50% 0 50% 50%;
+  background: #7FC95E;
+  transform: rotate(-28deg);
+}
+.cat-bean-shine {
+  position: absolute;
+  left: 8rpx;
+  top: 8rpx;
+  width: 11rpx;
+  height: 7rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+  transform: rotate(-30deg);
+}
+
+/* ---------- 身体体节 ---------- */
+.cat-seg {
+  position: absolute;
+  left: -30rpx;
+  top: 36rpx;
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #B4EA9A 0%, #7ED188 60%, #67C07A 100%);
+  box-shadow: 0 6rpx 10rpx rgba(96, 160, 100, 0.22), inset -4rpx -6rpx 0 rgba(60, 130, 80, 0.10);
+  transform-origin: 60% 60%;
+}
+.cat-seg::after {
+  content: '';
+  position: absolute;
+  left: 12rpx;
+  top: 10rpx;
+  width: 16rpx;
+  height: 9rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: rotate(-25deg);
+}
+.cat-seg.shade-1 {
+  background: linear-gradient(145deg, #C0EFA6 0%, #86D68D 60%, #6EC47D 100%);
+}
+.cat-seg.shade-2 {
+  background: linear-gradient(145deg, #ACE391 0%, #77CB83 60%, #60B974 100%);
+}
+.cat-seg.fresh {
+  animation: cat-seg-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.14s both;
+}
+
+/* ---------- 脑袋 ---------- */
+.cat-head-tilt {
+  position: absolute;
+  left: -42rpx;
+  top: 26rpx;
+  width: 84rpx;
+  height: 84rpx;
+  transform-origin: 50% 80%;
+}
+.cat-head-tilt.oops {
+  animation: cat-oops 0.5s ease;
+}
+.cat-head {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #B9EC9E 0%, #7BD186 55%, #63BE77 100%);
+  box-shadow: 0 8rpx 14rpx rgba(96, 160, 100, 0.28), inset -6rpx -8rpx 0 rgba(60, 130, 80, 0.12);
+  transform-origin: 70% 70%;
+}
+/* chomp-a / chomp-b 两套同名关键帧，连续答对时切类名即可重播 */
+.cat-head.chomp-a {
+  animation: cat-chomp-a 0.46s ease 0.08s both;
+}
+.cat-head.chomp-b {
+  animation: cat-chomp-b 0.46s ease 0.08s both;
+}
+
+.cat-antenna {
+  position: absolute;
+  top: -18rpx;
+  width: 4rpx;
+  height: 26rpx;
+  background: #6FC27A;
+  border-radius: 4rpx;
+  transform-origin: bottom center;
+}
+.cat-antenna::after {
+  content: '';
+  position: absolute;
+  top: -12rpx;
+  left: -6rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #FFC66D;
+  box-shadow: 0 2rpx 4rpx rgba(180, 120, 40, 0.25);
+}
+.cat-antenna.left {
+  left: 28rpx;
+  transform: rotate(-24deg);
+}
+.cat-antenna.right {
+  left: 52rpx;
+  transform: rotate(24deg);
+}
+
+.cat-eye {
+  position: absolute;
+  top: 22rpx;
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 2rpx 2rpx rgba(0, 0, 0, 0.08);
+}
+.cat-eye.left { left: 36rpx; }
+.cat-eye.right { left: 58rpx; }
+.cat-pupil {
+  position: absolute;
+  right: 4rpx;
+  bottom: 4rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #4A3F38;
+  transform-origin: center;
+  animation: cat-blink 4.2s ease-in-out infinite;
+}
+.cat-cheek {
+  position: absolute;
+  top: 46rpx;
+  width: 14rpx;
+  height: 9rpx;
+  border-radius: 50%;
+  background: rgba(255, 138, 138, 0.55);
+}
+.cat-cheek.left { left: 26rpx; }
+.cat-cheek.right { left: 68rpx; }
+.cat-mouth {
+  position: absolute;
+  left: 48rpx;
+  top: 46rpx;
+  width: 18rpx;
+  height: 11rpx;
+  border-bottom: 4rpx solid #4A3F38;
+  border-radius: 0 0 50% 50%;
+  box-sizing: border-box;
+  transform: rotate(4deg);
+}
+
+/* ---------- +1 飘字 ---------- */
+.cat-burst {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+.cat-burst text {
+  position: absolute;
+  left: -40rpx;
+  top: 4rpx;
+  width: 80rpx;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #3E9B6E;
+  text-shadow: 0 2rpx 6rpx rgba(255, 255, 255, 0.9);
+}
+.cat-burst.b-a text {
+  animation: cat-float-a 0.78s ease 0.16s both;
+}
+.cat-burst.b-b text {
+  animation: cat-float-b 0.78s ease 0.16s both;
+}
+
+/* ---------- 吃饱提示 ---------- */
+.cat-full-tip {
+  position: absolute;
+  left: 50%;
+  top: 12rpx;
+  z-index: 50;
+  padding: 4rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.88);
+  font-size: 12px;
+  font-weight: 800;
+  color: #3E9B6E;
+  white-space: nowrap;
+  box-shadow: 0 4rpx 10rpx rgba(96, 160, 100, 0.18);
+  animation: cat-tip-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes cat-chomp-a {
+  0% { transform: scale(1) rotate(0); }
+  40% { transform: scale(1.14, 0.9) rotate(-5deg); }
+  70% { transform: scale(0.94, 1.08) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes cat-chomp-b {
+  0% { transform: scale(1) rotate(0); }
+  40% { transform: scale(1.12, 0.88) rotate(-4deg); }
+  70% { transform: scale(0.95, 1.07) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes cat-oops {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-8rpx) rotate(-6deg); }
+  40% { transform: translateX(7rpx) rotate(5deg); }
+  60% { transform: translateX(-5rpx) rotate(-3deg); }
+  80% { transform: translateX(3rpx) rotate(2deg); }
+}
+@keyframes cat-seg-pop {
+  0% { transform: scale(0.1); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes cat-float-a {
+  0% { opacity: 0; transform: translateY(14rpx) scale(0.6); }
+  35% { opacity: 1; transform: translateY(0) scale(1.08); }
+  100% { opacity: 0; transform: translateY(-10rpx) scale(1); }
+}
+@keyframes cat-float-b {
+  0% { opacity: 0; transform: translateY(14rpx) scale(0.6) rotate(-6deg); }
+  35% { opacity: 1; transform: translateY(0) scale(1.08) rotate(0); }
+  100% { opacity: 0; transform: translateY(-10rpx) scale(1) rotate(4deg); }
+}
+@keyframes cat-tip-pop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+@keyframes cat-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.15); }
+}

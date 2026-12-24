@@ -1,0 +1,73 @@
+<!-- 数学小游戏：17 级参数化出题，作答与批量提交由组件逻辑完成 -->
+<view class="mq-wrap">
+  <view class="mq-head">
+    <view>
+      <view class="mq-title">{{title}}</view>
+      <view class="mq-unit">L{{level}} {{levelMeta.unit}} · {{levelMeta.title}}</view>
+    </view>
+    <view class="mq-level-ctrl">
+      <view class="mq-lv-btn" data-delta="-1" bindtap="onAdjustLevel">‹</view>
+      <view class="mq-lv-num">{{level}}/17</view>
+      <view class="mq-lv-btn" data-delta="1" bindtap="onAdjustLevel">›</view>
+    </view>
+  </view>
+
+  <!-- 毛毛虫吃豆豆：答对一题喂一颗，吃满 8 颗身体最长 -->
+  <caterpillar wx:if="{{!unsupported}}" eaten="{{catEaten}}" goal="{{catGoal}}" mood="{{catMood}}" tone="mint"></caterpillar>
+
+  <block wx:if="{{unsupported}}">
+    <view class="mq-card mq-empty">
+      <view class="mq-empty-icon">🧩</view>
+      <view class="mq-empty-title">这一单元正在准备图片素材</view>
+      <view class="mq-empty-desc">先去其他单元练一练，或点右上角箭头切换</view>
+      <view class="mq-primary" bindtap="onAdjustLevel" data-delta="1">切到下一个可玩单元</view>
+    </view>
+  </block>
+
+  <block wx:elif="{{done}}">
+    <view class="mq-card mq-done">
+      <view class="mq-empty-icon">🏁</view>
+      <view class="mq-empty-title">本轮完成</view>
+      <view class="mq-done-score">答对 {{correctCount}} / {{answered}} 题</view>
+      <view class="mq-done-cat">🐛 毛毛虫吃到了 {{catEaten}} / {{catGoal}} 颗豆豆</view>
+      <view wx:if="{{levelUpTo > level}}" class="mq-upgrade">太棒了，已升到 L{{levelUpTo}}！</view>
+      <view class="mq-primary" bindtap="onNextRound">再来一轮</view>
+    </view>
+  </block>
+
+  <block wx:elif="{{question}}">
+    <view class="mq-progress">
+      <view>第 {{index + 1}} / {{total}} 题</view>
+      <view>答对 {{correctCount}} · 已答 {{answered}}</view>
+    </view>
+
+    <view class="mq-card">
+      <view class="mq-prompt">{{question.prompt}}</view>
+      <view wx:if="{{showTip && question.tip}}" class="mq-tip">{{question.tip}}</view>
+
+      <block wx:if="{{question.answerMode === 'choice'}}">
+        <view class="mq-options">
+          <view wx:for="{{question.options}}" wx:key="*this"
+                class="mq-option {{feedback && item === question.answer ? 'right' : ''}}"
+                data-value="{{item}}" bindtap="onSelectOption">{{item}}</view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="mq-input-display">{{inputValue || '?'}}</view>
+        <view class="mq-keypad">
+          <view wx:for="{{digits}}" wx:key="*this"
+                class="mq-key" data-digit="{{item}}" bindtap="onDigit">{{item}}</view>
+          <view class="mq-key utility" bindtap="onClearInput">清空</view>
+          <view class="mq-key" data-digit="0" bindtap="onDigit">0</view>
+          <view class="mq-key submit" bindtap="onSubmitInput">确定</view>
+        </view>
+      </block>
+
+      <view wx:if="{{feedback}}" class="mq-feedback {{feedback}}">{{feedbackTip}}</view>
+      <view wx:else class="mq-hint-line" bindtap="onShowTip">{{showTip ? '收起提示' : '需要一点提示？'}}</view>
+    </view>
+  </block>
+
+  <view class="mq-footnote">作答会记下来，答错的题会更先出现 · 不打卡不计分</view>
+</view>

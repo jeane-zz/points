@@ -1,0 +1,52 @@
+<navigation-bar title="字库总览" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+
+<view class="wb-page">
+    <!-- 认识进度总览 -->
+    <view class="wb-hero">
+      <view class="wb-hero-top">
+        <view>
+          <text class="wb-hero-label">已认识</text>
+          <view class="wb-hero-count"><text class="wb-hero-num">{{knownCount}}</text><text class="wb-hero-den"> / {{total}} 字</text></view>
+        </view>
+        <view class="wb-hero-pct">{{percent}}%</view>
+      </view>
+      <view class="wb-track"><view class="wb-fill" style="width: {{percent}}%"></view></view>
+      <view class="wb-hero-foot">
+        <text>未认识 {{total - knownCount}}</text>
+        <text>已掌握 {{masteredCount}}</text>
+      </view>
+    </view>
+
+    <!-- 筛选与搜索 -->
+    <view class="wb-toolbar">
+      <view class="wb-tabs">
+        <view class="wb-tab {{filter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="onFilterChange">全部 {{total}}</view>
+        <view class="wb-tab {{filter === 'known' ? 'active' : ''}}" data-filter="known" bindtap="onFilterChange">已认识 {{knownCount}}</view>
+        <view class="wb-tab {{filter === 'unknown' ? 'active' : ''}}" data-filter="unknown" bindtap="onFilterChange">未认识 {{total - knownCount}}</view>
+      </view>
+      <view class="wb-search-wrap">
+        <input class="wb-search" placeholder="按字查找" value="{{keyword}}" bindinput="onSearchInput" confirm-type="search" />
+        <view wx:if="{{keyword}}" class="wb-clear" bindtap="onClearSearch">✕</view>
+      </view>
+      <view class="wb-hint">点字格直接切换「认识 / 未认识」，与汉字闪卡同步</view>
+    </view>
+
+    <!-- 字格总览 -->
+    <view wx:if="{{cells.length}}" class="wb-grid">
+      <view
+        wx:for="{{cells}}"
+        wx:key="char"
+        class="wb-cell {{item.known ? 'known' : ''}} {{item.mastered ? 'mastered' : ''}}"
+        data-char="{{item.char}}"
+        bindtap="onToggleChar"
+      >
+        <text class="wb-char">{{item.char}}</text>
+        <view wx:if="{{item.mastered}}" class="wb-mark mastered-mark">★</view>
+        <view wx:elif="{{item.known}}" class="wb-mark known-mark">✓</view>
+      </view>
+    </view>
+    <view wx:else class="wb-empty">没有符合条件的字</view>
+
+    <view wx:if="{{hasMore}}" class="wb-more" bindtap="onLoadMore">加载更多（还剩 {{remaining}} 字）</view>
+    <view wx:elif="{{cells.length}}" class="wb-end">已显示全部</view>
+</view>

@@ -6,15 +6,14 @@ Component({
   data: {
     groups: GAME_GROUPS as GameGroup[],
     activeGame: null as GameEntry | null,
-    /** 汉字模块内的两种玩法：按天闪卡 / 汉字小游戏 */
-    hanziMode: 'flashcard' as 'flashcard' | 'game',
   },
 
   methods: {
+    /** 汉字模块仅保留字库总览独立页入口，小游戏由 hanzi-game 自行切模式 */
     onSwitchHanziMode(e: { currentTarget: { dataset: { mode?: string } } }) {
       const mode = e.currentTarget.dataset.mode
-      if (mode === 'flashcard' || mode === 'game') {
-        this.setData({ hanziMode: mode })
+      if (mode === 'wordbank') {
+        wx.navigateTo({ url: '/pages/wordbank/wordbank' })
       }
     },
 

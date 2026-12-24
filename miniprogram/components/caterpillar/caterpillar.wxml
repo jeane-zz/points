@@ -1,0 +1,46 @@
+<!-- 毛毛虫吃豆豆：答对吃一颗、身体长一节 -->
+<view class="cat-strip tone-{{tone}} {{full ? 'is-full' : ''}}">
+  <view class="cat-badge">🐛 已吃 {{eatenShown}} / {{goalShown}} 颗</view>
+  <view class="cat-ground"></view>
+
+  <!-- 前方待吃的豆豆：被吃掉后缩小消失 -->
+  <view wx:for="{{beans}}" wx:key="id"
+        class="cat-pos cat-bean-pos"
+        style="transform: translateX({{item.x}}rpx);">
+    <view class="cat-bean {{item.eaten ? 'eaten' : ''}}">
+      <view class="cat-bean-leaf"></view>
+      <view class="cat-bean-shine"></view>
+    </view>
+  </view>
+
+  <!-- 身体：脖子(1) → 尾巴，越靠前层级越高 -->
+  <view wx:for="{{segments}}" wx:key="id"
+        class="cat-pos cat-seg-pos"
+        style="transform: translateX({{item.x}}rpx); z-index: {{30 - item.id}};">
+    <view class="cat-seg shade-{{item.shade}} {{item.fresh ? 'fresh' : ''}}"></view>
+  </view>
+
+  <!-- 脑袋：位置平移 / 答错抖动 / 吃豆 chomp 分层，避免动画互相打断 -->
+  <view class="cat-pos cat-head-pos" style="transform: translateX({{headX}}rpx);">
+    <view class="cat-head-tilt {{mood === 'oops' ? 'oops' : ''}}">
+      <view class="cat-head {{eatenShown > 0 ? (eatenShown % 2 === 1 ? 'chomp-a' : 'chomp-b') : ''}}">
+        <view class="cat-antenna left"></view>
+        <view class="cat-antenna right"></view>
+        <view class="cat-eye left"><view class="cat-pupil"></view></view>
+        <view class="cat-eye right"><view class="cat-pupil"></view></view>
+        <view class="cat-cheek left"></view>
+        <view class="cat-cheek right"></view>
+        <view class="cat-mouth"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 吃豆瞬间的 +1（奇偶两套动画名，连续答对也能每次重播） -->
+  <view wx:if="{{eatenShown > 0}}"
+        class="cat-burst {{eatenShown % 2 === 1 ? 'b-a' : 'b-b'}}"
+        style="transform: translateX({{headX}}rpx);">
+    <text>+1</text>
+  </view>
+
+  <view wx:if="{{full}}" class="cat-full-tip">吃饱啦！🎉</view>
+</view>

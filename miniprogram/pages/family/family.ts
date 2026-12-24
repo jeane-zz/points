@@ -1,4 +1,4 @@
-import { createFamily, loadConfig, requestJoin, getHomeState, getSpectating, isConfigReady } from '../../utils/data'
+import { createFamily, loadConfig, loadFamily, requestJoin, getHomeState, isConfigReady } from '../../utils/data'
 import { reportError } from '../../utils/error'
 
 Page({
@@ -11,26 +11,19 @@ Page({
   },
 
   onShow() {
-    // 家庭页仅用于「无本家庭且无围观」的新用户创建/加入。
-    // 已登录（有本家庭或正在围观）应直接进孩子积分页（首页），不滞留此页。
-    const refresh = () => {
-      const home = getHomeState()
-      const spectating = getSpectating()
-      return { home, spectating }
-    }
-    refresh()
+    // 家庭页仅用于无家庭的新用户创建/加入；已有家庭应直接进首页，不滞留此页。
     // 等 app.bootstrap 解析完家庭/配置后再判定是否跳转；
     // 用 4s 超时兜底，避免 bootstrap 异常时本页卡死。
     Promise.race([
       getApp<IAppOption>().ready,
       new Promise<void>((resolve) => setTimeout(resolve, 4000)),
     ]).then(() => {
-      const { home, spectating } = refresh()
+      const home = getHomeState()
       // 仅当家庭上下文已就绪（config 已加载且 markReady 已触发）才回首页；
       // 否则刚「创建/加入」仅写入内存 home、尚未 loadConfig+markReady 时会被提前踢走，
       // 导致首页 onShow 卡在 await getApp().ready 永不返回（白屏/加载中转圈）。
       // 正常进入首页由「进入」按钮（enter → loadConfig + markReady + reLaunch）完成。
-      if ((home || spectating.length) && isConfigReady()) {
+      if (home && isConfigReady()) {
         wx.reLaunch({ url: '/pages/index/index' })
       }
     })
@@ -67,8 +60,8 @@ Page({
     try {
       const code = this.data.codeInput.trim().toUpperCase()
       await requestJoin(code, this.data.nickname)
-      // 提交成功 → 进入「等待审核」页，不再直接入会
-      wx.reLaunch({ url: `/pages/join/join?mode=pending` })
+      await loadFamily()
+      await this.enter()
     } catch (e) {
       reportError(e)
     } finally {

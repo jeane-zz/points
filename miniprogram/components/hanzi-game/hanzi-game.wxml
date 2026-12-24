@@ -13,6 +13,8 @@
 
   <!-- 选字挑战：看图 / 听音 / 组词 / 拼音 四题型随机 -->
   <block wx:if="{{mode === 'quiz'}}">
+    <!-- 答对一颗豆豆：毛毛虫前进一步、长出一节身体 -->
+    <caterpillar wx:if="{{!done}}" eaten="{{catEaten}}" goal="{{catGoal}}" mood="{{catMood}}" tone="coral"></caterpillar>
     <view wx:if="{{!done && target}}" class="hg-quiz">
       <view class="hg-prompt">
         <block wx:if="{{questionType === 'picture'}}">
@@ -45,8 +47,8 @@
       </view>
 
       <view class="hg-feedback {{feedback}}">
-        <text wx:if="{{feedback === 'right'}}">答对啦！🎉</text>
-        <text wx:elif="{{feedback === 'wrong'}}">再想想～</text>
+        <text wx:if="{{feedback === 'right'}}">吃到一颗豆豆啦！🐛</text>
+        <text wx:elif="{{feedback === 'wrong'}}">毛毛虫停了一下，再想想～</text>
         <text wx:else>第 {{round}} / {{total}} 题</text>
       </view>
     </view>
