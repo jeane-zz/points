@@ -32,6 +32,10 @@ Component({
         wx.showToast({ title: `${target.title}正在准备中`, icon: 'none', duration: 1800 })
         return
       }
+      if (target.id === 'pinyin-sounds') {
+        wx.navigateTo({ url: '/pkg-train/pages/sounds/sounds' })
+        return
+      }
       this.setData({ activeGame: target })
     },
 

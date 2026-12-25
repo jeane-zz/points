@@ -1,0 +1,64 @@
+page { background: #c6e4ff; color: #122238; }
+.chart {
+  max-width: 630px;
+  padding: 20rpx 18rpx calc(20rpx + env(safe-area-inset-bottom));
+  margin: 0 auto;
+}
+.section {
+  position: relative;
+  padding: 40rpx 36rpx;
+  background: #e7f3ff;
+  border-radius: 48rpx;
+}
+.section + .section { margin-top: 20rpx; }
+.heading {
+  display: inline-block;
+  background: #ffcc54;
+  color: #33240e;
+  border-radius: 7rpx;
+  padding: 4rpx 12rpx;
+  margin: 0 0 7rpx 4rpx;
+  font: 700 33rpx/1.35 "PingFang SC", sans-serif;
+}
+/* 固定六列，让不足一排的音节也与单韵母对齐。 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: 12rpx;
+}
+.chart .sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 3rpx 0 8rpx;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  border-radius: 15rpx;
+  color: inherit;
+  background: transparent;
+  white-space: nowrap;
+}
+.sound::after { border: none; }
+.label { font: 500 46rpx/1.29 "Yuanti SC", "PingFang SC", sans-serif; }
+.example { color: #a32b27; font: 500 31rpx/1.25 "PingFang SC", sans-serif; }
+.compound .sound:last-child .example { text-decoration: underline; }
+.book {
+  position: absolute;
+  right: 36rpx;
+  bottom: 35rpx;
+  width: 26%;
+  height: 155rpx;
+  pointer-events: none;
+}
+.chart .playing, .chart .pressed { background: #fff4b7; }
+@media (min-width: 660px) {
+  .section { padding: 35px 32px; border-radius: 42px; }
+  .heading { font-size: 29px; padding: 4px 10px; }
+  .label { font-size: 39px; }
+  .example { font-size: 27px; }
+  .book { height: 136px; right: 32px; bottom: 31px; }
+}

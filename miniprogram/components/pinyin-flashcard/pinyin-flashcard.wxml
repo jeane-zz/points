@@ -6,7 +6,7 @@
     child-id="{{childId}}"
     title="{{title}}"
     has-more="{{hasMore}}"
-    footnote="拼音小卡片 · 声母 / 韵母 / 整体认读 / 拼读 · 点喇叭听例字发音"
+    footnote="拼音小卡片 · 声母 / 韵母 / 整体认读 / 拼读 · 点喇叭听标准发音"
     bind:nearend="onNearEnd"
     bind:loadmore="onLoadmore"
   />

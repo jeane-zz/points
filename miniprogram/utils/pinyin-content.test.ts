@@ -29,7 +29,7 @@ describe('拼音内容加载器', () => {
     expect(getPinyinBatch(2)[0].id).toBe('L1:g')
   })
 
-  it('映射为 FlashcardItem：正面是字母，反面例字与例词，speakText 为汉字例字', () => {
+  it('映射为 FlashcardItem：正面是字母和本地录音，反面是例字与例词', () => {
     const card = getPinyinBatch(1)[0]
     const item = toFlashcardItem(card)
     expect(item.id).toBe(card.id)
@@ -38,7 +38,8 @@ describe('拼音内容加载器', () => {
     expect(item.back.pinyin).toBe('b')
     expect(item.back.meaning).toBe(card.tip)
     expect(item.back.words).toEqual(['八个', '八月', '第八'])
-    expect(item.speakText).toBe('八')
+    expect(item.frontAudio).toBe('/assets/pinyin/b.mp3')
+    expect(item.speakText).toBeUndefined()
   })
 
   it('未命中缓存时经 content 云函数取卡片并写缓存', async () => {

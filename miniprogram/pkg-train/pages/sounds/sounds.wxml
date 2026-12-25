@@ -1,0 +1,15 @@
+<view class="chart">
+  <view wx:for="{{groups}}" wx:key="key" wx:for-item="group" class="section {{group.key}}">
+    <view class="heading">{{group.title}}</view>
+    <view class="grid">
+      <button wx:for="{{group.items}}" wx:key="id" class="sound {{playing === item.id ? 'playing' : ''}}"
+              data-id="{{item.id}}" bindtap="listen" hover-class="pressed"
+              aria-label="{{item.label}}，{{item.example}}，点读">
+        <text class="label">{{item.label}}</text>
+        <text class="example">{{item.example}}</text>
+      </button>
+    </view>
+    <image wx:if="{{group.key === 'back'}}" class="book" mode="aspectFit"
+           src="/pkg-train/pages/sounds/book.png" aria-hidden="true" />
+  </view>
+</view>

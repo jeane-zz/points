@@ -9,18 +9,20 @@
 /** 语言类型 */
 export type TtsLang = 'zh_CN' | 'en_US'
 
-/** TTS 请求参数 */
-interface TtsOptions {
-  content: string
-  lang: TtsLang
+/** 本地录音与合成文本二选一，共用播放池和停止机制。 */
+type TtsOptions = ({ src: string } | { content: string; lang: TtsLang }) & {
   onLoading?: () => void
   onReady?: () => void
+  onEnded?: () => void
   onError?: (err: unknown) => void
 }
 
 // 全局音频实例
 let currentAudio: WechatMiniprogram.InnerAudioContext | null = null
 let isPlaying = false
+// 取消还在取音频的旧请求，避免快速点读时后返回的旧音覆盖新音。
+let playbackRequest = 0
+let currentEnd: (() => void) | undefined
 
 // 本地缓存：内存路径表 + 合成中任务表（并发去重）
 const memoryCache = new Map<string, string>()
@@ -159,27 +161,28 @@ function playFile(
   isPlaying = true
 
   audio.onPlay(() => {
+    if (currentAudio !== audio) return
     isPlaying = true
     entry.onReady?.()
   })
 
   audio.onEnded(() => {
+    if (currentAudio !== audio) return
     isPlaying = false
-    if (currentAudio === audio) currentAudio = null
-  })
-
-  audio.onStop(() => {
-    // 复用实例时 stop 后会立刻 play()，若 onStop 延迟到达不要误清播放状态
-    if (currentAudio === audio) return
-    isPlaying = false
+    currentAudio = null
+    const done = currentEnd
+    currentEnd = undefined
+    done?.()
   })
 
   audio.onError((err) => {
     console.warn('[tts] 音频播放失败:', err)
-    isPlaying = false
     audioPool.delete(filePath)
     audio.destroy()
-    if (currentAudio === audio) currentAudio = null
+    if (currentAudio !== audio) return
+    currentAudio = null
+    currentEnd = undefined
+    isPlaying = false
     entry.onError?.(err)
   })
 
@@ -200,10 +203,13 @@ function playFile(
  * 停止当前正在播放的朗诵音频（保留实例供下次复用）
  */
 export function stopTts(): void {
+  playbackRequest++
+  currentEnd = undefined
   if (currentAudio) {
-    currentAudio.stop()
+    const audio = currentAudio
     currentAudio = null
     isPlaying = false
+    audio.stop()
   }
 }
 
@@ -218,9 +224,22 @@ export function getIsPlaying(): boolean {
  * 将文本转为语音并播放（命中本地缓存时立即播放）
  */
 export function speak(options: TtsOptions): void {
-  const { content, lang, onLoading, onReady, onError } = options
+  const { onLoading, onReady, onError } = options
 
   stopTts()
+  const request = playbackRequest
+  currentEnd = options.onEnded
+  if ('src' in options) {
+    // 本地示范音不能用带调例字兜底，也不查询旧 TTS 缓存。
+    try {
+      playFile(options.src, onReady, onError)
+    } catch (error) {
+      currentEnd = undefined
+      onError?.(error)
+    }
+    return
+  }
+  const { content, lang } = options
 
   // 命中缓存时直接播本地文件，不触发加载态（避免每次点「再听一遍」闪「加载中…」）
   const cached = getCachedPath(content, lang)
@@ -231,8 +250,12 @@ export function speak(options: TtsOptions): void {
 
   onLoading?.()
   fetchAndCache(content, lang)
-    .then((path) => playFile(path, onReady, onError))
+    .then((path) => {
+      if (request === playbackRequest) playFile(path, onReady, onError)
+    })
     .catch((err: unknown) => {
+      if (request !== playbackRequest) return
+      currentEnd = undefined
       console.error('[tts] 云函数调用失败:', err)
       onError?.(err)
       const msg = err instanceof Error ? err.message : '朗诵生成失败'

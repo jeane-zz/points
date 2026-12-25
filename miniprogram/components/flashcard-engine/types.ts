@@ -17,4 +17,6 @@ export interface FlashcardItem {
   }
   /** 朗读文本；缺省用正面主文本 */
   speakText?: string
+  /** 正面专用录音，优先于文本朗读 */
+  frontAudio?: string
 }

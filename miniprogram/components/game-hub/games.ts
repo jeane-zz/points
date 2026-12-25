@@ -32,7 +32,8 @@ export const GAME_GROUPS: GameGroup[] = [
     tint: 'coral',
     games: [
       { id: 'hanzi', title: '汉字闪卡', desc: '翻卡认字 · 拼音组词', icon: '🀄', status: 'ready', tint: 'coral' },
-      { id: 'pinyin', title: '拼音', desc: '声母 · 韵母 · 拼读', icon: '🔤', status: 'ready', tint: 'peach' },
+      { id: 'pinyin', title: '拼音闪卡', desc: '翻卡听音 · 认读例词', icon: '🔤', status: 'ready', tint: 'peach' },
+      { id: 'pinyin-sounds', title: '声母韵母表', desc: '看拼音 · 点读跟练', icon: '🔊', status: 'ready', tint: 'mint' },
       { id: 'strokes', title: '笔画顺序', desc: '逐笔跟写 · 规范书写', icon: '✍️', status: 'coming', tint: 'mint' },
       { id: 'poem', title: '古诗', desc: '诵读 · 跟读背诵', icon: '📜', status: 'coming', tint: 'lavender' },
       { id: 'reading', title: '阅读理解', desc: '看图问答 · 图文理解', icon: '🖼️', status: 'coming', tint: 'sky' },

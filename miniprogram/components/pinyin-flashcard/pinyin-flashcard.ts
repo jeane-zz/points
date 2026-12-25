@@ -10,6 +10,7 @@ import {
   PINYIN_BATCH_SIZE,
 } from '../../utils/pinyin-content'
 import { prefetchTts } from '../../utils/tts'
+import { pinyinAudio } from '../../utils/pinyin-audio'
 import { getCurrentUserId, isConfigReady } from '../../utils/data'
 import { FlashcardItem } from '../flashcard-engine/types'
 
@@ -105,12 +106,12 @@ Component({
       this.appendNextBatch()
     },
 
-    /** 静默阶梯预热当前批次的汉字例字，点喇叭时命中本地缓存即时播放 */
+    /** 静默阶梯预热当前批次的朗读文本，点喇叭时命中本地缓存即时播放 */
     preheatCards(cards: PinyinCard[]) {
       const runtime = runtimeOf(this as unknown as object)
       runtime.preheatTimers.forEach((t) => clearTimeout(t))
-      runtime.preheatTimers = cards.map((card, i) =>
-        setTimeout(() => prefetchTts(card.example, 'zh_CN'), i * 250)
+      runtime.preheatTimers = cards.filter(card => !pinyinAudio(card.id)).map((card, i) =>
+        setTimeout(() => prefetchTts(card.speakText, 'zh_CN'), i * 250)
       )
     },
   },

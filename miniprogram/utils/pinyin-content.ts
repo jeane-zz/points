@@ -5,6 +5,7 @@
  */
 import { PINYIN_BANK, PinyinCard } from '../components/pinyin-flashcard/pinyin-bank'
 import { FlashcardItem } from '../components/flashcard-engine/types'
+import { pinyinAudio } from './pinyin-audio'
 
 export const PINYIN_CONTENT_VERSION = 'v1'
 export const PINYIN_BATCH_SIZE = 8
@@ -17,8 +18,9 @@ export function getPinyinBatch(batch: number): PinyinCard[] {
   return PINYIN_BANK.slice(start, start + PINYIN_BATCH_SIZE)
 }
 
-/** 映射为通用闪卡卡面：TTS 始终读汉字例字，避免中文 TTS 读错拼音字母 */
+/** 声母、韵母、整体认读正面只用本地录音。四声和拼读保留原朗读文本。 */
 export function toFlashcardItem(card: PinyinCard): FlashcardItem {
+  const frontAudio = pinyinAudio(card.id)
   return {
     id: card.id,
     front: { main: card.main },
@@ -28,7 +30,7 @@ export function toFlashcardItem(card: PinyinCard): FlashcardItem {
       meaning: card.tip,
       words: card.words,
     },
-    speakText: card.speakText,
+    ...(frontAudio ? { frontAudio } : { speakText: card.speakText }),
   }
 }
 

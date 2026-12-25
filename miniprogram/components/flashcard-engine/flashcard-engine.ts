@@ -203,6 +203,14 @@ Component({
     onSpeak() {
       const card = this.data.current
       if (!card) return
+      if (!this.data.flipped && card.frontAudio) {
+        this.setData({ loading: false })
+        speak({
+          src: card.frontAudio,
+          onError: () => wx.showToast({ title: '播放失败，请重试', icon: 'none' }),
+        })
+        return
+      }
       const words = card.back.words && card.back.words.length ? card.back.words.join('，') : ''
       const content = this.data.flipped && words
         ? `${card.back.main || card.front.main}，${words}`
